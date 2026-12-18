@@ -146,6 +146,8 @@ REPORT.md                  Architecture, workflow, measured results and limitati
 
 ## Reproduce the checks
 
+See [MELD fine-tuning and retraining](docs/meld-refresh.md) for the full text experiment and the matched fusion and graph comparison.
+
 Activate the full environment first. Run tests separately on memory-constrained machines. The speech benchmark requires local MELD media and annotations; the sweep requires extracted features. The browser tests also require Playwright and Chrome.
 
 ```sh

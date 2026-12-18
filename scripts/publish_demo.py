@@ -143,7 +143,7 @@ def slides():
         ("Fusion helps, but stays fragile","CMU-MOSEI 2018  ·  Lian survey 2023",
          "Treat voice as a weak cue","Calibrated, time-bounded, never the sole trigger"),
         ("Small, acted data limits accuracy","Wang & Yang 2025  ·  IEMOCAP",
-         "Judge with macro-F1, not accuracy","Our pilot: 42.6% accuracy, 0.210 macro-F1"),
+         "Check accuracy and macro-F1","MELD speech: 42.6% accuracy, 0.210 macro-F1"),
         ("Emotion causes stay hard to prove","SemEval-2024 Task 3  ·  MIPS 2024",
          "Never claim a cause or change policy","The human reviewer decides what it means")]):
         y=196+i*88
@@ -167,38 +167,44 @@ def slides():
         ("Choose the tone","The customer said they were frustrated. The reply can begin with a brief apology before giving the next step.")],
         "The help article determines the advice. The customer’s wording guides the opening.",
         "evidence","Ask what would change if the customer simply said the reset failed. The same article still supplies the next step. If the service cannot find reliable guidance, it can ask a question or offer review.")
-    scores = json.loads(Path("models/research/metrics.json").read_text())["matched_subset"]
-    heading("02   /   Model comparison","Which signals help us recognize emotion?")
-    text(58,162,"Five approaches, tested on the same 135 lines of acted dialogue from MELD.",23)
-    for x,label in [(58,"What the model uses"),(515,"Accuracy"),(838,"Macro F1")]:
-        text(x,224,label,22,teal,True)
-    for i,(key,label) in enumerate([("text","Words alone"),("speech","Voice alone"),("face","Face alone"),
-                                     ("fusion","Words + voice + face"),("gnn","All three + conversation history")]):
-        row=scores[key]
-        y=270+55*i
-        text(58,y,label,22,ink,key=="text")
-        for x,metric,fmt in [(515,"accuracy",".1%"),(838,"macro_f1",".3f")]:
-            value=row[metric]
-            box(x,y,200,20,white)
-            box(x,y,round(400*value),20,teal if key=="text" else "789493")
-            text(x+216,y,format(value,fmt),21,ink,True)
-    text(58,562,"Accuracy counts correct guesses. Macro F1 gives each of the seven emotions equal weight.",22)
-    text(58,619,"Words alone scored highest when every emotion counted equally.",25,teal,True)
-    finish("comparison","The combined model appears to win on accuracy. Ask the audience which model they would pick. Macro F1 averages each emotion’s balance of precision and recall. Both measures reward higher values. The text checkpoint may have seen MELD during training. Source: models/research/metrics.json, matched_subset.")
-    heading("02   /   Model comparison","Why the highest accuracy can mislead")
-    text(58,166,"How often did the combined model choose “neutral”?",25,teal,True)
-    for i,(label,count) in enumerate([("Actual neutral examples",63),("Predicted neutral",134)]):
-        y=246+i*123
-        text(58,y,label,24,ink,True)
-        text(608,y,f"{count} / 135",23,teal,True)
-        box(58,y+45,672,27,white)
-        box(58,y+45,round(672*count/135),27,teal)
-    box(792,213,424,273,ink)
-    text(820,245,"0 of 72",58,mint,True)
-    text(820,330,"The combined model missed\nevery example with an emotion\nother than neutral.",24,white)
-    text(58,534,"Adding conversation history helped identify anger, but the model still missed joy and sadness.",22)
-    text(58,611,"Design choice: start with the customer’s words and use voice as supporting evidence.",23,teal,True)
-    finish("insight","The fusion model got 62 neutral examples right and one neutral example wrong. Words alone got 60 answers right, 29 of them outside neutral. The model with history identified 13 of 18 anger examples but predicted only anger and neutral. These small pilot results cannot establish which model will work best on real calls.")
+    first, second = [json.loads(Path(f"docs/meld-{name}.json").read_text())
+                     for name in ("refresh", "balanced")]
+    runs = [first["baseline"], first["tuned"], second["tuned"]]
+    winner = max(range(3), key=lambda i: runs[i]["dev"]["macro_f1"])
+    names = ["Original", "Round 1", "Round 2"]
+    heading("02   /   Model comparison","Did fine-tuning help the text model?")
+    text(58,155,"DistilRoBERTa on MELD   /   9,989 training turns   ·   1,109 validation turns   ·   2,610 test turns",22)
+    for x,label in [(58,"Training"),(511,"Validation F1"),(765,"Test accuracy"),(1020,"Test F1")]:
+        text(x,227,label,22,teal,True)
+    for i,(run,desc) in enumerate(zip(runs,["Original pretrained model","Round 1: tune the last layer","Round 2: weight rare emotions"])):
+        y=282+69*i
+        if i==winner:
+            box(42,y-14,1174,54,ink)
+        for x,value in [(58,desc),(511,f'{run["dev"]["macro_f1"]:.3f}'),
+                        (765,f'{run["test"]["accuracy"]:.2%}'),(1020,f'{run["test"]["macro_f1"]:.3f}')]:
+            text(x,y,value,24,white if i==winner else ink,i==winner)
+    text(58,505,"Round 2 caught more fear cases (5 → 14 of 50) but fewer neutral cases (1,004 → 873 of 1,256).",22)
+    text(58,558,"Macro-F1 gives each emotion equal weight. Accuracy counts every correct prediction.",22)
+    text(58,615,f"{names[winner]} led on validation macro-F1. Round 2 led on test macro-F1.",25,teal,True)
+    finish("comparison","Round 1 updated the classifier and final transformer block. Round 2 continued from its best checkpoint, updated two blocks and weighted classes by inverse square root of training frequency. We chose by validation macro-F1. The test split was inspected after round 1 and the upstream model used MELD, so these results are exploratory. The live demo keeps its original models.")
+    heading("02   /   Model comparison","What changed when we retrained the models?")
+    text(58,157,"Test macro-F1 on the same 135 MELD turns with words, voice and face available.",23)
+    original = first["original_matched"]
+    pilots = [original, first["pilot"]["matched_subset"], second["pilot"]["matched_subset"]]
+    for x,label in [(58,"Model"),(539,"Original"),(773,"Round 1"),(1008,"Round 2")]:
+        text(x,227,label,22,teal,True)
+    for i,(key,label) in enumerate([("text","Words alone"),("fusion","Words + voice + face"),
+                                    ("gnn","All three + conversation history")]):
+        y=282+62*i
+        text(58,y,label,23,ink,i==0)
+        for x,results in zip((539,773,1008),pilots):
+            text(x,y,f'{results[key]["macro_f1"]:.3f}',24,ink,i==0)
+    counts = [sum(row[4] for row in p["fusion"]["confusion"]) for p in pilots]
+    box(58,481,1160,106,ink)
+    text(80,499,"How often did the combined model predict neutral?   (63 actual neutral turns)",22,white)
+    text(80,544,"     ·     ".join(f"{n}: {c} of 135" for n,c in zip(names,counts)),24,mint,True)
+    text(58,626,"We retrained fusion and graph models on 168 turns. Voice and face scores stayed fixed.",22,teal,True)
+    finish("insight","The original fusion model missed all 72 non-neutral turns. Both retraining runs weighted rare classes more heavily. With the original text features, the revised training settings alone reached 0.272 for fusion and 0.247 for the graph. The small pilot cannot establish performance on customer calls. See docs/meld-refresh.md.")
     heading("02   /   Model comparison","Does the backbone matter? A separate face study")
     text(58,150,"Same recipe, two backbones: VGG16 and ResNet18, each pretrained and trained from scratch.",22)
     text(58,190,"Model",20,teal,True)
@@ -212,10 +218,10 @@ def slides():
         box(340,y,round(value*6.2),22,teal if ok else "C7D2CF")
         text(340+round(value*6.2)+14,y,f"{value:.2f}%",21,ink,True)
     box(58,500,1160,104,ink)
-    text(76,516,"VGG16 never trained: training accuracy stayed at 21.7% and loss near 1.96.",22,white)
-    text(76,556,"Both variants scored 21.98%, so the backbone made no difference. A failed run, not a fair test.",22,mint)
+    text(76,516,"Pretrained ResNet18 led the custom version by 2.87 percentage points on validation.",22,white)
+    text(76,556,"Both VGG16 runs peaked at epoch 1. The training logs alone cannot explain the plateau.",22,mint)
     text(58,628,"Face is a core modality (Lian 2023). Separate task: 9 face classes, 2,284 test images, not MELD. Single seed.",20,teal)
-    finish("facemodels","This is a different dataset and label set from the MELD comparison. Do not combine the numbers. The 2023 survey by Lian et al. names face as one of three core emotion modalities; VGG16 and ResNet18 are standard convolutional backbones. ResNet18 pretrained reached 79.2% validation and 79.16% test. From scratch reached 76.4%, a modest 2.9-point edge. VGG16 stalled because training accuracy never rose above 21.7%, so the network collapsed to one prediction; early stopping fired at epoch 5. A fair VGG16 test needs a lower backbone learning rate, a head-only warm-up and longer patience. Only the best model was scored on test.")
+    finish("facemodels","The nine-class notebook is separate from MELD. Only pretrained ResNet18 has a reported test result. Both VGG16 variants ran six epochs. Inspect predicted class counts before attributing the plateau to a single-class collapse.")
     heading("02   /   Model comparison","Can we trust a confident voice prediction?")
     text(58,174,"Gap between confidence and correctness   /   Smaller is better",22,teal,True)
     for i,(name,v) in enumerate([("Raw",.563),("Scaled",.097)]):
@@ -241,13 +247,13 @@ def slides():
             text(890,247+143*i,line,23)
         finish("show"+key,notes)
     heading("04   /   Does it work?","What the checks establish")
-    text(58,150,"Every number was measured on this machine. Small authored checks prove the pipeline runs.",22)
+    text(58,150,"The first four checks exercise the service desk. The last two measure individual models.",22)
     for i,(value,label,body) in enumerate([
         ("0.917","Retrieval recall@3","Hybrid search on 10 authored questions; vector search alone scored 0.867."),
         ("8 / 8","Care scenarios passed","Clarify, recover, abstain, hand off and analyse uploaded media."),
         ("3 / 3","Expected escalations found","Across 16 labelled turns, with no false positives."),
         ("0.87–1.65 s","First audio after final text","Four live turns in one isolated Chrome run."),
-        ("0.563 → 0.097","Speech calibration error","2,610 MELD test clips; accuracy stayed at 42.6%."),
+        (f'{runs[winner]["test"]["accuracy"]:.2%}',"Text test accuracy",f"{names[winner]} on 2,610 MELD turns. Original accuracy: 47.89%."),
         ("79.16%","Face study test accuracy","ResNet18 pretrained, 9 classes. A separate dataset.")]):
         x=58+(i%3)*392
         y=200+(i//3)*196
@@ -257,7 +263,7 @@ def slides():
         text(x+20,y+74,label,19,ink,True)
         text(x+20,y+104,textwrap.fill(body,38),17)
     text(58,616,"Authored tests show the architecture works. Real customers, other machines and fresh installs are untested.",20,teal,True)
-    finish("checks","Each card is a measured result from this project. Retrieval: recall@3 of 0.917 on ten authored questions, against 0.867 for vector search alone; this measures retrieval, not answer accuracy. Scenarios: eight of eight passed, covering clarification, recovery, abstention, media analysis and human takeover. Escalation: all three expected escalations found across sixteen labelled turns with no false positives; three positives is too few to estimate real reliability. Live call: first audio arrived 0.87 to 1.65 seconds after the final transcript across four turns in one isolated Chrome run; capture and end-of-speech detection are excluded, and concurrent benchmarks caused timeouts. Speech calibration: expected calibration error fell from 0.563 to 0.097 on 2,610 MELD clips, while accuracy stayed at 42.6 percent and macro-F1 at 0.210; always guessing neutral would score 48.1 percent. Face study: ResNet18 pretrained reached 79.16 percent test accuracy on 2,284 nine-class images, single seed; VGG16 collapsed at 21.98 percent. Real microphones, noisy rooms and fresh Windows or Linux installs are not yet tested.")
+    finish("checks","Retrieval recall measures passage coverage. Eight scenarios exercised the original service desk; three expected escalations are too few to estimate reliability. First audio timing excludes speech capture and endpoint detection. The text card reports the checkpoint selected by validation macro-F1. The face result comes from a separate nine-class notebook. Neither experiment measures customer resolution. Real customer calls remain untested.")
     start(ink)
     text(60,58,"EMPATHAI     /     RUN THE DEMO",19,mint,True)
     text(60,145,"Try the same sentence in two tones",48,white,True)

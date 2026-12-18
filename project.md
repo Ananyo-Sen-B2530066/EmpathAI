@@ -126,6 +126,10 @@ The combined model predicted neutral **134 times**, although only **63** example
 
 Adding conversation history helped identify anger in this pilot, but the resulting model predicted only anger and neutral. Additional training trials did not establish a general advantage for combining signals. The text checkpoint may also have seen MELD during its original training. These findings support a cautious starting point for this prototype. They do not establish a universal ranking of the models.
 
+### What happened after fine-tuning?
+
+On 2,610 MELD test turns, text accuracy rose from 47.89% to 61.23% in round 1. Giving rare emotions more weight in round 2 reduced accuracy to 57.85% while improving test macro-F1 from 0.405 to 0.419. The first round still led on validation macro-F1. With round 2 features, fusion and graph macro-F1 reached 0.343 and 0.358 on the original 135-turn subset. Text alone scored 0.395 there. See the [experiment and limitations](docs/meld-refresh.md). The demo uses the original checkpoints.
+
 ### A confident voice prediction can still be wrong
 
 A separate benchmark ran the speech model on **2,610 test utterances across 280 dialogues**. Its four outputs are anger, joy, neutral and sadness. It cannot predict the other three MELD labels: fear, disgust and surprise. The smaller comparison above used a different sample, which explains why its speech accuracy differs.
@@ -154,7 +158,7 @@ A second notebook (`models/train.ipynb`) trains VGG16 and ResNet18 on a nine-cla
 | VGG16, pretrained | 21.98% |
 | VGG16, from scratch | 21.98% |
 
-The VGG16 rows are a failed run rather than a weak architecture. Training accuracy never rose above 21.7%, loss stayed near 1.96, and both variants produced identical scores, so the networks collapsed to a single prediction; early stopping ended both at epoch five. The ResNet18 gap of 2.87 points is roughly two standard errors on this sample, so pretraining helped but not decisively. Only the best model was scored on the test split. Figures and the full diagnosis are in [`docs/face-models/`](docs/face-models/README.md).
+Both VGG16 variants peaked at epoch one and stopped after six epochs. Identical validation accuracy cannot establish whether they always predicted one class. Pretrained ResNet18 led by 2.87 validation points in this run. Only the best model was scored on the test split. See the [saved figures](docs/face-models/README.md).
 
 ### Did the support workflow work?
 

@@ -51,8 +51,14 @@ def train(args):
     if len(encoders) != 1:
         raise ValueError("Feature sets must use the same text checkpoint.")
     args.output.mkdir(parents=True, exist_ok=True)
+    weights = None
+    if args.balance:
+        counts = torch.bincount(torch.cat([d.y for d in datasets["train"]]), minlength=len(LABELS))
+        weights = counts.clamp_min(1).float().reciprocal()
     test = rows["test"]
     report = {"labels": LABELS, "split_counts": {k: len(v) for k, v in rows.items()}, "models": {}}
+    if args.balance:
+        report["inverse_frequency_train_counts"] = counts.tolist()
     for mode in MODES:
         present = [row for row in test if row["features"][mode] is not None]
         report["models"][mode] = metrics([LABELS.index(row["label"]) for row in present],
@@ -83,7 +89,7 @@ def train(args):
                 model.train()
                 for batch in loader:
                     optimizer.zero_grad()
-                    torch.nn.functional.cross_entropy(model(batch), batch.y).backward()
+                    torch.nn.functional.cross_entropy(model(batch), batch.y, weight=weights).backward()
                     optimizer.step()
                 f = evaluate(model, datasets["dev"])["macro_f1"]
                 scheduler.step(f)
@@ -116,6 +122,7 @@ if __name__ == "__main__":
     p.add_argument("--features", type=Path, default=Path("data/features"))
     p.add_argument("--hidden", type=int, default=32)
     p.add_argument("--sweep", action="store_true", help="Compare three training profiles across the requested learning rates.")
+    p.add_argument("--balance", action="store_true", help="Weight classes by inverse training frequency.")
     p.add_argument("--output", type=Path, default=Path("models/research"))
     p.add_argument("--lr", type=float, nargs="+", default=[.001, .005])
     p.add_argument("--epochs", type=int, default=40)
@@ -126,6 +133,6 @@ if __name__ == "__main__":
     p.add_argument("--patience", type=int, default=6)
     p.add_argument("--seed", type=int, default=42)
     args = p.parse_args()
-    if args.sweep and args.output.resolve() == Path("models/research").resolve():
-        p.error("Use a separate --output directory for the sweep to preserve the original pilot.")
+    if (args.sweep or args.balance) and args.output.resolve() == Path("models/research").resolve():
+        p.error("Use a separate --output directory to preserve the original pilot.")
     train(args)

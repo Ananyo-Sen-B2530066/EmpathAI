@@ -7,7 +7,7 @@ import torch
 from torch.utils.data import DataLoader
 
 from .dataset import dialogues, write_json
-from .recognition import LABELS, Recognizers
+from .recognition import LABELS, TEXT, Recognizers
 from .train import metrics
 
 
@@ -19,8 +19,13 @@ def run(args):
     for layers in args.layers:
         for lr in args.lr:
             torch.manual_seed(42)
-            recognizers = Recognizers()
+            recognizers = Recognizers(args.base)
             tok, model = recognizers.language
+            weights = None
+            if args.balance:
+                ids = [model.config.label2id[r["label"]] for r in sets["train"]]
+                counts = torch.bincount(torch.tensor(ids), minlength=len(LABELS))
+                weights = counts.clamp_min(1).float().rsqrt().to(recognizers.device)
             model.set_attn_implementation("eager")
             model.base_model.requires_grad_(False)
             blocks = model.base_model.encoder.layer
@@ -50,12 +55,13 @@ def run(args):
                             logits = model(**x).logits
                             if training:
                                 optimizer.zero_grad()
-                                torch.nn.functional.cross_entropy(logits, y).backward()
+                                torch.nn.functional.cross_entropy(logits, y, weight=weights).backward()
                                 optimizer.step()
                         truth.extend(y.tolist())
                         pred.extend(logits.argmax(-1).tolist())
                 score = metrics(truth, pred)["macro_f1"]
                 trials.append(dict(layers=layers, lr=lr, epoch=epoch+1, dev_macro_f1=score))
+                print(trials[-1], flush=True)
                 scheduler.step(score)
                 if score > best:
                     best = score
@@ -73,6 +79,8 @@ def run(args):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--output", type=Path, default=Path("models/tuned_text"))
+    p.add_argument("--base", default=TEXT, help="Initial pretrained model or local checkpoint")
+    p.add_argument("--balance", action="store_true", help="Use inverse square root training frequencies")
     p.add_argument("--dialogues", type=int)
     p.add_argument("--layers", type=int, nargs="+", default=[0, 1])
     p.add_argument("--lr", type=float, nargs="+", default=[1e-5, 5e-5])
@@ -82,4 +90,7 @@ if __name__ == "__main__":
     p.add_argument("--weight-decay", type=float, default=.01)
     p.add_argument("--dropout", type=float, default=.1)
     p.add_argument("--patience", type=int, default=2)
-    run(p.parse_args())
+    args = p.parse_args()
+    if Path(args.base).resolve() == args.output.resolve():
+        p.error("Choose a different output directory to preserve the base model.")
+    run(args)

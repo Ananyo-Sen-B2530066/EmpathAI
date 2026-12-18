@@ -139,7 +139,29 @@ Both winners used 64 hidden units, batch 16, AdamW, dropout .3, decay .03 and in
 
 **Cause ranking.** The ECF 2.0 logistic ranker scored .708 average precision across 8,798 candidate test pairs, conditioned on annotated non-neutral targets and a bounded context window. This is evidence-ranking performance on dialogue data, not a validated causal inference or support-escalation metric.
 
-**Separate face study (VGG16 vs ResNet18).** A face-emotion notebook supplied separately (`models/train.ipynb`) trains five classifiers on a nine-class face dataset with 2,284 test images. It is not MELD and contributes to no EmpathAI metric. ResNet18 with ImageNet weights reached .7923 validation and .7916 test accuracy; trained from scratch it reached .7636 validation. A simple CNN reached .6832. Both VGG16 variants stopped at .2198 after one epoch: training accuracy never exceeded .217 and loss stayed near 1.96, so the networks collapsed to a single prediction instead of training and then generalising poorly. Early stopping ended both runs at epoch five. A fair VGG16 comparison needs a lower backbone learning rate, a head-only warm-up and longer patience. Test accuracy was computed only for the best model. Figures, the full table and the diagnosis are in `docs/face-models/`.
+**Separate face study (VGG16 vs ResNet18).** `models/train.ipynb` compares five classifiers on a separate nine-class face dataset with 2,284 test images. Pretrained ResNet18 reached .7923 validation and .7916 test accuracy; the custom version reached .7636 validation. A simple CNN reached .6832. Both VGG16 variants peaked at .2198 in epoch one and stopped after six epochs. The logs cannot establish why they stalled. Only the best model was evaluated on the test split. Its per-class counts support 1,808 correct predictions; a conflicting saved classification report shows .77. See `docs/face-models/`.
+
+## Full MELD text fine-tuning
+
+We trained on 9,989 utterances, selected checkpoints on 1,109 development utterances and evaluated on 2,610 test utterances. Round 1 updated the classifier and last transformer block. Round 2 continued from round 1 with two trainable blocks, half the learning rate and more weight on rare emotions.
+
+| Text model | Development macro-F1 | Test accuracy | Test macro-F1 |
+|---|---:|---:|---:|
+| Original | .347 | 47.89% | .355 |
+| Round 1 | **.407** | **61.23%** | .405 |
+| Round 2 | .400 | 57.85% | **.419** |
+
+Round 1 won on development macro-F1. Round 2 identified 14 of 50 fear examples compared with 5 in round 1, but identified 131 fewer neutral examples. We inspected round 1 test errors before designing round 2, so the comparison is exploratory.
+
+We also retrained the small fusion and graph models on 168 turns with inverse-frequency class weights. We reused face and voice features, updated text features, and selected checkpoints on 168 development turns. The following test scores use the same 135 fully observed turns as the original pilot.
+
+| Macro-F1 | Original pilot | Retrained, original text | Round 1 text | Round 2 text |
+|---|---:|---:|---:|---:|
+| Text alone | .309 | .309 | .379 | .395 |
+| Fusion | .090 | .272 | .284 | .343 |
+| Graph | .133 | .247 | .297 | .358 |
+
+The retraining settings alone improved the downstream models. Words alone still led in both rounds. The application retains its original checkpoints. See `docs/meld-refresh.md` for the protocol and metrics.
 
 ## Customer-care evaluation
 

@@ -22,40 +22,21 @@ Test accuracy was computed only for the globally best model, so the table mixes 
 figures. The five models were otherwise trained on the same splits with the same schedule
 (50 epochs, patience 5, Adam-family optimiser, seed 42).
 
-Per-class performance of ResNet18 pretrained (test, 2,284 images, accuracy 77%): Happy 91.1%,
+Per-class recall of ResNet18 pretrained (test, 1,808/2,284 correct, accuracy 79.16%): Happy 91.1%,
 SillyFace 95.5%, Fear 78.0%, Sad 76.9%, Neutral 76.7%, Surprise 75.8%, Anger 72.7%, Content 68.8%,
-Disgust 50.6%. Content has the lowest F1 (0.47); Disgust is most often confused with Sad (19.0%).
+Disgust 50.6%. Disgust is most often confused with Sad (19.0%). The notebook's saved classification
+report shows 77% and conflicting recall values. Use the test cell and per-class counts together
+until the original notebook can be rerun.
 
-## Why VGG16 failed
+## What the VGG16 curves show
 
-Both VGG16 variants stopped at 21.98% after five epochs, and their training curves are flat. This is
-not a case of a strong model that generalises poorly — the model never learned:
-
-- Training accuracy stayed at 21.4–21.8%, so the failure is not overfitting.
-- Loss stayed near 1.96, close to the uniform-guess value of ln(9) ≈ 2.197.
-- Pretrained and from-scratch VGG16 produced **identical** validation accuracy (21.98%), which means
-  the backbone weights made no difference to the output.
-- 21.98% is approximately the share of the Neutral class (501 / 2,284 = 21.9%), consistent with the
-  network collapsing to a single prediction.
-
-The most likely causes, none of which can be confirmed from the notebook alone:
-
-1. Early stopping (patience 5) fired at epoch 5, before the newly initialised classifier head could
-   move. The plateau scheduler also dropped the learning rate to 3e-4 at that point.
-2. A single learning rate of 1e-3 for the whole network is high for VGG16 with BatchNorm; the
-   backbone may have been pushed into a saturated state.
-3. If the pretrained backbone was frozen, only the head was training, and five epochs is far too
-   short for a 9-way head on this dataset.
-
-A fair VGG16 comparison needs a lower backbone learning rate, a warm-up or head-only phase, and a
-longer patience. Until then, the VGG rows should be reported as an unsuccessful run, not as evidence
-that VGG16 is a weaker architecture.
+Both variants peaked at 21.98% validation accuracy in epoch one and stopped after five more
+epochs without improvement. Training accuracy stayed around 21–22%. Check predictions by class,
+trainable layers and gradient norms before attributing the plateau to any specific cause.
 
 ## Reading the ResNet result
 
-- Pretrained beats from-scratch by 2.87 points (79.23% vs 76.36%) in validation. With roughly 2,300
-  validation images the standard error of that difference is about 1.2 points, so this is a modest
-  advantage, not a decisive one.
+- The pretrained model led by 2.87 validation points (79.23% vs 76.36%) in this run.
 - Both ResNet18 runs trained normally, with validation accuracy tracking training accuracy closely
   and no sign of severe overfitting.
 - Single seed, single split, no confidence intervals and no repeated runs, so differences of two or
