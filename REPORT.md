@@ -69,6 +69,36 @@ Live replies wait up to 400 ms by default for the current voice prediction. This
 2. “I am frustrated and it still does not work” adds an approved acknowledgment and advances to `service.json#signin/2`. The source still controls the troubleshooting instruction.
 3. “Request a human” queues a simulated ticket and pauses the assistant. A representative can review the evidence, take over and close the case.
 
+## Related work and motivation
+
+Nine papers on emotion in conversation are kept in `docs/literature/`. They motivate the design choices rather than supply transferable model weights.
+
+| Source | Finding that shaped EmpathAI | Design response |
+|---|---|---|
+| Chen et al. (2018), EmotionLines | Emotion is labelled on every utterance of a multi-party dialogue, so context across turns matters. | The conversation graph links turns by order, speaker and shared context; the care workflow reads previous turns. |
+| Zadeh et al. (2018), CMU-MOSEI | Language, acoustic and visual cues interact, and fusion is not simply additive. | Multimodal models (fusion MLP, graph network) stay available for review alongside the text and speech signals. |
+| Poria et al. (2019), MELD | About 13,000 utterances across 1,433 dialogues; contextual and multimodal information both help. | MELD is the benchmark used for the emotion experiments in this report. |
+| Ghosal et al. (2019), DialogueGCN | A graph over self- and inter-speaker dependencies propagates conversational context better than sequential recurrence. | A graph representation of dialogue informs the GNN experiment; it is not used to decide policy. |
+| Zhao et al. (2022), M3ED | Emotion depends on dialogue scene, topic and interlocutor; 990 dialogues across 56 series. | Supports a cautious, context-dependent reading of emotion rather than a single-turn classifier. |
+| Lian et al. (2023), survey | Speech, text and face are the three core multimodal emotion channels; fusion strategies have distinct strengths and weaknesses. | Face is one optional channel; speech and text are used with different authority in the live policy. |
+| Wang et al. (2024), SemEval-2024 Task 3 | Extracting emotion-cause pairs from conversations is a shared task with 143 registrations and 216 submissions. | The system does not claim causal explanations; the graph reports links, not causes. |
+| Cheng et al. (2024), MIPS at SemEval-2024 Task 3 | A strong multimodal system reached 0.3435 weighted F1 on multimodal emotion-cause pair extraction, placing third. | Performance on emotion-cause analysis remains limited; EmpathAI keeps a human reviewer in the loop. |
+| Wang and Yang (2025), PLOS ONE | Fine-tuned Wav2vec2.0 with an NCDE classifier reached 73.37% weighted and 74.18% unweighted accuracy on IEMOCAP; speech-emotion datasets are small and complex. | SpeechBrain Wav2vec2 predictions are calibrated and treated as a bounded, supplementary cue, not a decision. |
+
+The separate face study in `docs/face-models/` follows the same survey: face is a core modality, and the question is whether pretrained or from-scratch convolutional backbones serve it better. ResNet18 reached 79.16% test accuracy when pretrained and 76.36% validation from scratch, while both VGG16 runs failed to train. The literature sets the rules; the checks in this report test whether the rules hold.
+
+### References
+
+- Chen, S.-Y., Hsu, C.-C., Kuo, C.-C., Huang, T.-H., & Ku, L.-W. (2018). EmotionLines: An Emotion Corpus of Multi-Party Conversations. *Proceedings of LREC 2018*.
+- Cheng, Z., Niu, F., Lin, Y., Cheng, Z.-Q., Zhang, B., & Peng, X. (2024). MIPS at SemEval-2024 Task 3: Multimodal Emotion-Cause Pair Extraction in Conversations with Multimodal Language Models. *Proceedings of SemEval-2024*, 667–674.
+- Ghosal, D., Majumder, N., Poria, S., Chhaya, N., & Gelbukh, A. (2019). DialogueGCN: A Graph Convolutional Neural Network for Emotion Recognition in Conversation. *Proceedings of EMNLP-IJCNLP 2019*, 154–164.
+- Lian, H., Lu, C., Li, S., Zhao, Y., Tang, C., & Zong, Y. (2023). A Survey of Deep Learning-Based Multimodal Emotion Recognition: Speech, Text, and Face. *Entropy*, 25(10), 1440.
+- Poria, S., Hazarika, D., Majumder, N., Naik, G., Cambria, E., & Mihalcea, R. (2019). MELD: A Multimodal Multi-Party Dataset for Emotion Recognition in Conversations. *Proceedings of ACL 2019*, 527–536.
+- Wang, F., Ma, H., Yu, J., Xia, R., & Cambria, E. (2024). SemEval-2024 Task 3: Multimodal Emotion Cause Analysis in Conversations. *Proceedings of SemEval-2024*.
+- Wang, N., & Yang, D. (2025). Speech emotion recognition using fine-tuned Wav2vec2.0 and neural controlled differential equations classifier. *PLOS ONE*, 20(2), e0318297.
+- Zadeh, A., Liang, P. P., Vanbriesen, J., Poria, S., Tong, E., Cambria, E., Chen, M., & Morency, L.-P. (2018). Multimodal Language Analysis in the Wild: CMU-MOSEI Dataset and Interpretable Dynamic Fusion Graph. *Proceedings of ACL 2018*, 2236–2246.
+- Zhao, J., Zhang, T., Hu, J., Liu, Y., Jin, Q., Wang, X., & Li, H. (2022). M3ED: Multi-modal Multi-scene Multi-label Emotional Dialogue Database. *Proceedings of ACL 2022*, 5699–5710.
+
 ## Speech calibration
 
 The development annotations contained 1,109 turns; one recording was missing. The fit used only the four supported labels among the 1,108 available recordings. A temperature of 18.430 scales the four probabilities before the response policy reads them. Unsupported classes remain at zero. The development sweep selected a 0.55 threshold for negative voice evidence. The same threshold is used for a joy conflict as a design choice. Original predictions remain available for audit.
@@ -108,6 +138,8 @@ Both winners used 64 hidden units, batch 16, AdamW, dropout .3, decay .03 and in
 **Text fine-tuning.** `models/tuned_text/trials.json` records the original three-epoch trials at two learning rates. Best development Macro-F1: **.3406** for the frozen encoder / trained head (LR .00005, epoch 3), **.3423** for training the head and last encoder block (same LR, epoch 1). These are validation scores, not test scores. The live default still uses the upstream encoder that produced the fusion training features.
 
 **Cause ranking.** The ECF 2.0 logistic ranker scored .708 average precision across 8,798 candidate test pairs, conditioned on annotated non-neutral targets and a bounded context window. This is evidence-ranking performance on dialogue data, not a validated causal inference or support-escalation metric.
+
+**Separate face study (VGG16 vs ResNet18).** A face-emotion notebook supplied separately (`models/train.ipynb`) trains five classifiers on a nine-class face dataset with 2,284 test images. It is not MELD and contributes to no EmpathAI metric. ResNet18 with ImageNet weights reached .7923 validation and .7916 test accuracy; trained from scratch it reached .7636 validation. A simple CNN reached .6832. Both VGG16 variants stopped at .2198 after one epoch: training accuracy never exceeded .217 and loss stayed near 1.96, so the networks collapsed to a single prediction instead of training and then generalising poorly. Early stopping ended both runs at epoch five. A fair VGG16 comparison needs a lower backbone learning rate, a head-only warm-up and longer patience. Test accuracy was computed only for the best model. Figures, the full table and the diagnosis are in `docs/face-models/`.
 
 ## Customer-care evaluation
 

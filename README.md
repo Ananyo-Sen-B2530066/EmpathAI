@@ -5,7 +5,7 @@
 EmpathAI is a local research service desk. Customers can ask a question, send a recording, work through a cited troubleshooting article, and request a representative. A human can take over the same conversation. The original multimodal review dashboard remains available under **Recording & transcript lab**.
 
 **Watch:** [Narrated walkthrough](demo/EmpathAI.mp4) · [Captions](demo/EmpathAI.srt)  
-**Present:** [PowerPoint with speaker notes](demo/EmpathAI.pptx) · [Slides as PDF](demo/EmpathAI-slides.pdf)  
+**Present:** [PowerPoint with speaker notes](demo/EmpathAI.pptx) · [Slides as PDF](demo/EmpathAI-slides.pdf) · [Demo-day preparation and slide script](docs/demo-preparation.md)  
 **Read:** [Technical report](demo/EmpathAI-report.pdf) · [Report source](REPORT.md) · [Architecture diagram](docs/architecture.png)
 
 | Goal | Start here | What you need |

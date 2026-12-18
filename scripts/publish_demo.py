@@ -131,10 +131,32 @@ def slides():
     text(68,62,"LOCAL RESEARCH PROTOTYPE     /     DECEMBER 2026",19,mint,True)
     text(64,176,"EmpathAI",101,white,True)
     text(68,326,"How should support respond\nwhen a customer is frustrated?",46,mint,True)
-    text(68,603,"01   How it works          02   What the models tell us          03   What the demo shows",23,white)
+    text(68,603,"Motivation   ·   01 How it works   ·   02 Model comparison   ·   03 Demo   ·   04 Results",22,white)
     for i,h in enumerate([52,111,72,186,282,124,222,140,70,104,38]):
         box(896+i*28,343-h//2,13,h,mint if i!=4 else gold)
     finish("cover","Open with the password example. The prototype uses a fictional service and local model inference.")
+    heading("MOTIVATION   /   PAST WORK","What past work told us, and what we changed")
+    text(58,150,"Nine papers on emotion in conversation set the design rules we tested in this project.",22)
+    for i,(ltitle,lcite,rtitle,rsub) in enumerate([
+        ("Emotion depends on context","DialogueGCN 2019  ·  MELD 2019  ·  M3ED 2022",
+         "Model the whole conversation","Turn graph for review; case memory for replies"),
+        ("Fusion helps, but stays fragile","CMU-MOSEI 2018  ·  Lian survey 2023",
+         "Treat voice as a weak cue","Calibrated, time-bounded, never the sole trigger"),
+        ("Small, acted data limits accuracy","Wang & Yang 2025  ·  IEMOCAP",
+         "Judge with macro-F1, not accuracy","Our pilot: 42.6% accuracy, 0.210 macro-F1"),
+        ("Emotion causes stay hard to prove","SemEval-2024 Task 3  ·  MIPS 2024",
+         "Never claim a cause or change policy","The human reviewer decides what it means")]):
+        y=196+i*88
+        box(58,y,560,76,white)
+        text(74,y+12,ltitle,20,ink,True)
+        text(74,y+43,lcite,17,teal)
+        text(626,y+20,"→",24,teal,True)
+        box(664,y,558,76,ink)
+        text(680,y+12,rtitle,20,mint,True)
+        text(680,y+43,rsub,17,white)
+    text(58,580,"The rule we chose: the customer’s words lead; evidence stays cited and the human decides.",22,teal,True)
+    text(58,636,"Chen 2018 · Zadeh 2018 · Poria 2019 · Ghosal 2019 · Zhao 2022 · Lian 2023 · Wang 2024 · Cheng 2024 · Wang & Yang 2025",17,ink)
+    finish("motivation","The nine papers are in docs/literature. EmotionLines (Chen et al., 2018) labelled every utterance in multi-party dialogue; MELD (Poria et al., 2019) added audio and video for about 13,000 utterances and showed context and multimodality matter; DialogueGCN (Ghosal et al., 2019) built a graph over speakers; M3ED (Zhao et al., 2022) covered 56 TV series; CMU-MOSEI (Zadeh et al., 2018) showed the modalities interact; the 2023 Entropy survey (Lian et al.) reviews fusion methods and dataset limits. SemEval-2024 Task 3 (Wang et al., 2024) and the MIPS system (Cheng et al., 2024) tackle emotion-cause extraction, where the third-placed system reached only 0.3435 weighted F1. Wang and Yang (2025) report 73 to 74 percent on IEMOCAP with a fine-tuned Wav2vec2.0 and stress that speech-emotion datasets are small and complex. Each arrow maps one finding to a design choice: context goes into the conversation graph and case memory; voice is bounded and calibrated; we report macro-F1 and calibration; and the system never asserts a cause or changes policy.")
     heading("01   /   How it works","How does a question become an answer?")
     picture("docs/architecture.png",34,169,1212)
     text(58,630,"A human can take over the saved case. The assistant then stops replying.",24,teal,True)
@@ -177,6 +199,23 @@ def slides():
     text(58,534,"Adding conversation history helped identify anger, but the model still missed joy and sadness.",22)
     text(58,611,"Design choice: start with the customer’s words and use voice as supporting evidence.",23,teal,True)
     finish("insight","The fusion model got 62 neutral examples right and one neutral example wrong. Words alone got 60 answers right, 29 of them outside neutral. The model with history identified 13 of 18 anger examples but predicted only anger and neutral. These small pilot results cannot establish which model will work best on real calls.")
+    heading("02   /   Model comparison","Does the backbone matter? A separate face study")
+    text(58,150,"Same recipe, two backbones: VGG16 and ResNet18, each pretrained and trained from scratch.",22)
+    text(58,190,"Model",20,teal,True)
+    text(340,190,"Best validation accuracy",20,teal,True)
+    for i,(label,value,ok) in enumerate([
+        ("ResNet18, pretrained",79.23,True),("ResNet18, from scratch",76.36,True),
+        ("Simple CNN",68.32,True),("VGG16, pretrained",21.98,False),("VGG16, from scratch",21.98,False)]):
+        y=222+i*52
+        text(58,y,label,21,ink,ok)
+        box(340,y,500,22,"E6E9DF")
+        box(340,y,round(value*6.2),22,teal if ok else "C7D2CF")
+        text(340+round(value*6.2)+14,y,f"{value:.2f}%",21,ink,True)
+    box(58,500,1160,104,ink)
+    text(76,516,"VGG16 never trained: training accuracy stayed at 21.7% and loss near 1.96.",22,white)
+    text(76,556,"Both variants scored 21.98%, so the backbone made no difference. A failed run, not a fair test.",22,mint)
+    text(58,628,"Face is a core modality (Lian 2023). Separate task: 9 face classes, 2,284 test images, not MELD. Single seed.",20,teal)
+    finish("facemodels","This is a different dataset and label set from the MELD comparison. Do not combine the numbers. The 2023 survey by Lian et al. names face as one of three core emotion modalities; VGG16 and ResNet18 are standard convolutional backbones. ResNet18 pretrained reached 79.2% validation and 79.16% test. From scratch reached 76.4%, a modest 2.9-point edge. VGG16 stalled because training accuracy never rose above 21.7%, so the network collapsed to one prediction; early stopping fired at epoch 5. A fair VGG16 test needs a lower backbone learning rate, a head-only warm-up and longer patience. Only the best model was scored on test.")
     heading("02   /   Model comparison","Can we trust a confident voice prediction?")
     text(58,174,"Gap between confidence and correctness   /   Smaller is better",22,teal,True)
     for i,(name,v) in enumerate([("Raw",.563),("Scaled",.097)]):
@@ -201,6 +240,24 @@ def slides():
             text(890,210+143*i,f"0{i+1}",18,teal,True)
             text(890,247+143*i,line,23)
         finish("show"+key,notes)
+    heading("04   /   Does it work?","What the checks establish")
+    text(58,150,"Every number was measured on this machine. Small authored checks prove the pipeline runs.",22)
+    for i,(value,label,body) in enumerate([
+        ("0.917","Retrieval recall@3","Hybrid search on 10 authored questions; vector search alone scored 0.867."),
+        ("8 / 8","Care scenarios passed","Clarify, recover, abstain, hand off and analyse uploaded media."),
+        ("3 / 3","Expected escalations found","Across 16 labelled turns, with no false positives."),
+        ("0.87–1.65 s","First audio after final text","Four live turns in one isolated Chrome run."),
+        ("0.563 → 0.097","Speech calibration error","2,610 MELD test clips; accuracy stayed at 42.6%."),
+        ("79.16%","Face study test accuracy","ResNet18 pretrained, 9 classes. A separate dataset.")]):
+        x=58+(i%3)*392
+        y=200+(i//3)*196
+        box(x,y,370,176,white)
+        box(x,y,370,6,teal)
+        text(x+20,y+20,value,34,teal,True)
+        text(x+20,y+74,label,19,ink,True)
+        text(x+20,y+104,textwrap.fill(body,38),17)
+    text(58,616,"Authored tests show the architecture works. Real customers, other machines and fresh installs are untested.",20,teal,True)
+    finish("checks","Each card is a measured result from this project. Retrieval: recall@3 of 0.917 on ten authored questions, against 0.867 for vector search alone; this measures retrieval, not answer accuracy. Scenarios: eight of eight passed, covering clarification, recovery, abstention, media analysis and human takeover. Escalation: all three expected escalations found across sixteen labelled turns with no false positives; three positives is too few to estimate real reliability. Live call: first audio arrived 0.87 to 1.65 seconds after the final transcript across four turns in one isolated Chrome run; capture and end-of-speech detection are excluded, and concurrent benchmarks caused timeouts. Speech calibration: expected calibration error fell from 0.563 to 0.097 on 2,610 MELD clips, while accuracy stayed at 42.6 percent and macro-F1 at 0.210; always guessing neutral would score 48.1 percent. Face study: ResNet18 pretrained reached 79.16 percent test accuracy on 2,284 nine-class images, single seed; VGG16 collapsed at 21.98 percent. Real microphones, noisy rooms and fresh Windows or Linux installs are not yet tested.")
     start(ink)
     text(60,58,"EMPATHAI     /     RUN THE DEMO",19,mint,True)
     text(60,145,"Try the same sentence in two tones",48,white,True)

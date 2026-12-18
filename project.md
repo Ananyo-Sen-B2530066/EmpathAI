@@ -52,6 +52,24 @@ For a different outcome, try **“My payment was deducted, but my order still sh
 
 ![A customer asks a question. The system reads the message, checks guidance, tone and history, then gives a sourced reply.](docs/architecture.png)
 
+### What past research told us
+
+Nine papers in `docs/literature/` motivate the design. They do not supply model weights; they explain why the system is organised this way.
+
+| Source | Finding | What EmpathAI does about it |
+|---|---|---|
+| EmotionLines (Chen et al., 2018) | Emotions must be read across every utterance of a multi-party dialogue. | Keeps turn order, speaker and prior steps in a conversation graph and case memory. |
+| MELD (Poria et al., 2019) | About 13,000 multimodal utterances; context and multiple modalities both help. | Uses MELD as the emotion benchmark and keeps the conversation history in the loop. |
+| DialogueGCN (Ghosal et al., 2019) | A graph over speaker dependencies carries context better than sequential models. | Adds a GNN over dialogue turns for analysis. |
+| CMU-MOSEI (Zadeh et al., 2018) | Language, voice and face interact; fusion is not additive. | Keeps fusion and graph predictions visible for review. |
+| M3ED (Zhao et al., 2022) | Emotion depends on scene, topic and interlocutor. | Treats a single-turn label as weak evidence about a person. |
+| Lian et al. (2023), survey | Text, speech and face are the core channels; fusion methods differ. | Gives speech and text different authority in the live policy and keeps face optional. |
+| SemEval-2024 Task 3 (Wang et al., 2024) | Extracting emotion–cause pairs from conversation is a difficult shared task. | Never claims a cause; the graph reports links for a human to read. |
+| MIPS at SemEval-2024 Task 3 (Cheng et al., 2024) | A strong multimodal system reached 0.3435 weighted F1, third place. | Keeps a human reviewer in control of interpretation and handoff. |
+| Wang and Yang (2025) | Fine-tuned Wav2vec2.0 reached about 73–74% on IEMOCAP; speech-emotion data are small and complex. | Calibrates speech scores and treats them as a bounded, supplementary cue. |
+
+The face study in section 6 follows the same survey: if face is a core modality, do pretrained or from-scratch backbones serve it better? ResNet18 reached 79.16% test accuracy when pretrained and 76.36% validation from scratch, while both VGG16 runs failed to train.
+
 ### A. Understand the request
 
 Typed messages enter the support workflow directly. During a live call, Vosk displays provisional words. When available, a local Whisper model checks the completed utterance. Uploaded recordings use Whisper to produce timestamped text segments. The transcript matters twice: it supplies both the service request and the words used to assess tone. A transcription mistake can therefore affect both.
@@ -123,6 +141,20 @@ A separate benchmark ran the speech model on **2,610 test utterances across 280 
 The calibration experiment used 1,108 available development recordings and fitted a temperature of 18.430 on supported labels. The adjustment softens extreme scores while preserving which class ranks first. **Accuracy stayed at 42.6%.** The original scores remain available for review.
 
 There is a cost to caution. In a separate check on 138 cached test turns, the strict agreement rule flagged just **one of 34 negative examples**. That check excluded explicit wording. It gives too little evidence to claim a precision improvement and shows why a support team should never depend on emotion detection to find everyone who needs help.
+
+### Does the backbone matter? A separate face study
+
+A second notebook (`models/train.ipynb`) trains VGG16 and ResNet18 on a nine-class face dataset with 2,284 test images. It uses a different dataset and label set, so its numbers are reported separately and enter no EmpathAI metric.
+
+| Model | Best validation accuracy |
+|---|---:|
+| ResNet18, ImageNet pretrained | **79.23%** (79.16% test) |
+| ResNet18, from scratch | 76.36% |
+| Simple CNN | 68.32% |
+| VGG16, pretrained | 21.98% |
+| VGG16, from scratch | 21.98% |
+
+The VGG16 rows are a failed run rather than a weak architecture. Training accuracy never rose above 21.7%, loss stayed near 1.96, and both variants produced identical scores, so the networks collapsed to a single prediction; early stopping ended both at epoch five. The ResNet18 gap of 2.87 points is roughly two standard errors on this sample, so pretraining helped but not decisively. Only the best model was scored on the test split. Figures and the full diagnosis are in [`docs/face-models/`](docs/face-models/README.md).
 
 ### Did the support workflow work?
 

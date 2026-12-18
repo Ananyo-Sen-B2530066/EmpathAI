@@ -48,6 +48,7 @@ dist/
 !/models/cause_ranker.json
 !/models/research/
 !/models/care_sweep/
+!/models/train.ipynb
 /models/research/*
 /models/care_sweep/*
 !/models/research/speech_calibration.json
@@ -60,6 +61,9 @@ dist/
 
 # Publish the full source bundle separately as a GitHub release asset
 /demo/EmpathAI-release.zip
+
+# Local copies of third-party papers; summaries and citations stay in the markdown files
+/docs/literature/
 
 # Editor and operating system files
 .idea/
