@@ -1,0 +1,1 @@
+"""EmpathAI acceptance checks."""

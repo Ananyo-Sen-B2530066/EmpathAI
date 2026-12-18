@@ -1,0 +1,68 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+*.pem
+*.key
+
+# Python environments, build products and caches
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+.coverage*
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# Case history, local indexes, recordings and test runs
+/outputs/
+/reports/*
+!/reports/emotion_eval.json
+*.sqlite*
+*.db
+*.db-*
+*.log
+*.wav
+*.mp4
+!/scripts/demo_password.wav
+!/demo/EmpathAI.mp4
+
+# Keep only the public support examples and synthetic audio in data/
+/data/*
+!/data/support_examples.json
+!/data/audio/
+/data/audio/*
+!/data/audio/demo_duplicate_charge.wav
+
+# Downloaded weights and training runs; retain the small project models
+/wav2vec2_checkpoints/
+/models/*
+!/models/cause_ranker.json
+!/models/research/
+!/models/care_sweep/
+/models/research/*
+/models/care_sweep/*
+!/models/research/speech_calibration.json
+!/models/research/metrics.json
+!/models/care_sweep/metrics.json
+!/models/research/fusion.pt
+!/models/research/gnn.pt
+!/models/care_sweep/fusion.pt
+!/models/care_sweep/gnn.pt
+
+# Publish the full source bundle separately as a GitHub release asset
+/demo/EmpathAI-release.zip
+
+# Editor and operating system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

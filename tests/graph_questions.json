@@ -1,0 +1,20 @@
+{
+  "validation": [
+    ["Where do I find my shipment online?", ["service.json#delivery/1"]],
+    ["I was debited but checkout says unpaid. Which policies apply?", ["investigation#1","order-policy#1","payment-policy#1"]],
+    ["I need a PDF of my receipt", ["service.json#invoice/1"]],
+    ["Who checks a return before approving it?", ["service.json#returns/1"]]
+  ],
+  "test": [
+    ["The bank took the money and the merchant screen still reads unpaid. Should I pay a second time?", ["order-policy#1","investigation#1"]],
+    ["Does a debit by itself qualify me for reimbursement?", ["payment-policy#1"]],
+    ["My debit has settled but checkout continues to show an unpaid balance. Who reconciles this?", ["investigation#2","order-policy#1","payment-policy#1"]],
+    ["Where can I grab a printable billing statement?", ["service.json#invoice/1"]],
+    ["Which days does a staffed desk operate?", ["service.json#hours/1"]],
+    ["I found two identical line items on my card bill. What details should I compare?", ["service.json#duplicate/1"]],
+    ["My parcel has no carrier scan, who can look into that?", ["service.json#delivery/2"]],
+    ["The reset message is not in my inbox. Where else can I look?", ["service.json#signin/2"]],
+    ["Can the chatbot make a final decision on a return?", ["service.json#returns/1"]],
+    ["I selected an incorrect quantity at checkout. How do I review my mistake?", ["service.json#wrong-order/1"]]
+  ]
+}

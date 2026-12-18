@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EmpathAI · Listen to the cues</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#182f30;font:16px/1.5 system-ui,sans-serif}
+main{max-width:940px;margin:auto;padding:4vw 20px}h1{font-size:clamp(32px,5vw,52px);line-height:1.1;letter-spacing:-.045em;margin:16px 0}
+header,small{color:#37605c;font-size:13px;font-weight:700;letter-spacing:.06em}
+nav{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 18px}
+button{background:white;border:1px solid #94afaa;border-radius:20px;color:inherit;font:inherit;padding:7px 15px;cursor:pointer}
+button[aria-pressed=true]{background:#154f49;color:white}button:hover{border-color:#153b39}
+section{background:white;border-radius:20px;padding:clamp(16px,3vw,30px);box-shadow:0 4px 16px #143f340b}
+audio{width:100%;margin-top:12px}h2{font-size:23px;letter-spacing:-.02em;margin:12px 0 20px}
+article{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:20px}
+article div{border-top:1px solid #bdd0c9;padding-top:10px}b{display:block;font-size:18px}
+aside{background:#def3e9;border-radius:12px;padding:16px}aside p{margin:6px 0 0}footer{margin-top:20px;color:#405957;font-size:14px}
+</style>
+<main>
+<header>EMPATHAI &nbsp; / &nbsp; SPEECH LAB</header>
+<h1>How voice changes a reply</h1>
+<p>Play a sample, then compare the same message under different voice cues. This offline walkthrough replays saved results. It never accesses your microphone.</p>
+<small>MODEL RECORDINGS</small><nav id="samples" aria-label="Recordings"></nav>
+<small>SIMULATED MODEL SCORES</small><nav id="cases" aria-label="Policy examples"></nav>
+<section aria-live="polite">
+<small id="kind"></small><audio controls hidden></audio><h2 id="transcript"></h2>
+<article><div>Text cue<b id="text"></b></div><div>Raw speech<b id="raw"></b></div><div>Calibrated speech<b id="scaled"></b></div></article>
+<aside><small id="effect"></small><b id="opening"></b><p id="note"></p></aside>
+</section>
+<footer id="benchmark"></footer>
+</main>
+<script>
+const data=/*DATA*/;
+const el=id=>document.getElementById(id), player=document.querySelector("audio");
+el("benchmark").textContent=data.benchmark;
+data.examples.forEach((item,index)=>{
+  const button=document.createElement("button");
+  button.textContent=item.name;
+  el(item.clip?"samples":"cases").append(button);
+  button.onclick=()=>{
+    document.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
+    player.pause();player.hidden=!item.clip;
+    if(item.clip)player.src=item.clip;
+    el("kind").textContent=item.clip?"WHISPER TRANSCRIPT":"SIMULATED SCENARIO";
+    for(const field of ["transcript","text","raw","scaled","opening","note"])el(field).textContent=item[field];
+    el("effect").textContent="SPEECH: "+item.effect.toUpperCase()+"  /  SUGGESTED OPENING";
+  };
+});
+document.querySelector("button").click();
+</script>
+</html>

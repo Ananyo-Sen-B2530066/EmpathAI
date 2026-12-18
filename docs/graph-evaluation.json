@@ -1,0 +1,430 @@
+{
+  "validation_mrr": {
+    "1": 0.875,
+    "2": 0.875
+  },
+  "depth": 2,
+  "extraction": {
+    "entities": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "gold": 11
+    },
+    "relations": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "gold": 11
+    }
+  },
+  "dialogue": {
+    "approved_passages_verbatim": true,
+    "payment_answer_correct": true,
+    "context_retained": true,
+    "warranted_escalation": true,
+    "unsupported_answer_rate": 0.0
+  },
+  "held_out": {
+    "vector": {
+      "p_at_3": 0.3333333333333333,
+      "recall_at_3": 0.8666666666666667,
+      "mrr": 0.8,
+      "traversal_relevance": null,
+      "queries": [
+        {
+          "query": "The bank took the money and the merchant screen still reads unpaid. Should I pay a second time?",
+          "refs": [
+            "billing-intake#2",
+            "billing-intake#3",
+            "billing-intake#7"
+          ],
+          "precision": 0.0,
+          "recall": 0.0,
+          "rr": 0,
+          "relevant_edges": 0,
+          "edges": 0
+        },
+        {
+          "query": "Does a debit by itself qualify me for reimbursement?",
+          "refs": [
+            "payment-policy#1",
+            "order-policy#1",
+            "billing-intake#7"
+          ],
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "rr": 1.0,
+          "relevant_edges": 0,
+          "edges": 0
+        },
+        {
+          "query": "My debit has settled but checkout continues to show an unpaid balance. Who reconciles this?",
+          "refs": [
+            "billing-intake#3",
+            "order-policy#1",
+            "investigation#2"
+          ],
+          "precision": 0.6666666666666666,
+          "recall": 0.6666666666666666,
+          "rr": 0.5,
+          "relevant_edges": 0,
+          "edges": 0
+        },
+        {
+          "query": "Where can I grab a printable billing statement?",
+          "refs": [
+            "service.json#invoice/1",
+            "billing-intake#1",
+            "billing-intake#4"
+          ],
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "rr": 1.0,
+          "relevant_edges": 0,
+          "edges": 0
+        },
+        {
+          "query": "Which days does a staffed desk operate?",
+          "refs": [
+            "service.json#hours/1",
+            "billing-intake#3",
+            "service.json#delivery/2"
+          ],
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "rr": 1.0,
+          "relevant_edges": 0,
+          "edges": 0
+        },
+        {
+          "query": "I found two identical line items on my card bill. What details should I compare?",
+          "refs": [
+            "service.json#duplicate/1",
+            "service.json#duplicate/2",
+            "invoice-help#5"
+          ],
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "rr": 1.0,
+          "relevant_edges": 0,
+          "edges": 0
+        },
+        {
+          "query": "My parcel has no carrier scan, who can look into that?",
+          "refs": [
+            "service.json#delivery/1",
+            "service.json#delivery/2",
+            "billing-intake#6"
+          ],
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "rr": 0.5,
+          "relevant_edges": 0,
+          "edges": 0
+        },
+        {
+          "query": "The reset message is not in my inbox. Where else can I look?",
+          "refs": [
+            "service.json#signin/2",
+            "service.json#signin/3",
+            "service.json#signin/1"
+          ],
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "rr": 1.0,
+          "relevant_edges": 0,
+          "edges": 0
+        },
+        {
+          "query": "Can the chatbot make a final decision on a return?",
+          "refs": [
+            "service.json#returns/1",
+            "payment-policy#1",
+            "order-policy#1"
+          ],
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "rr": 1.0,
+          "relevant_edges": 0,
+          "edges": 0
+        },
+        {
+          "query": "I selected an incorrect quantity at checkout. How do I review my mistake?",
+          "refs": [
+            "service.json#wrong-order/1",
+            "service.json#wrong-order/2",
+            "invoice-help#2"
+          ],
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "rr": 1.0,
+          "relevant_edges": 0,
+          "edges": 0
+        }
+      ]
+    },
+    "graph": {
+      "p_at_3": 0.3,
+      "recall_at_3": 0.6666666666666666,
+      "mrr": 0.48333333333333334,
+      "traversal_relevance": 0.39473684210526316,
+      "queries": [
+        {
+          "query": "The bank took the money and the merchant screen still reads unpaid. Should I pay a second time?",
+          "refs": [
+            "investigation#1",
+            "order-policy#1",
+            "payment-policy#1"
+          ],
+          "precision": 0.6666666666666666,
+          "recall": 1.0,
+          "rr": 1.0,
+          "relevant_edges": 4,
+          "edges": 9
+        },
+        {
+          "query": "Does a debit by itself qualify me for reimbursement?",
+          "refs": [
+            "investigation#1",
+            "order-policy#1",
+            "payment-policy#1"
+          ],
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "rr": 0.3333333333333333,
+          "relevant_edges": 1,
+          "edges": 6
+        },
+        {
+          "query": "My debit has settled but checkout continues to show an unpaid balance. Who reconciles this?",
+          "refs": [
+            "investigation#1",
+            "order-policy#1",
+            "payment-policy#1"
+          ],
+          "precision": 0.6666666666666666,
+          "recall": 0.6666666666666666,
+          "rr": 0.5,
+          "relevant_edges": 4,
+          "edges": 9
+        },
+        {
+          "query": "Where can I grab a printable billing statement?",
+          "refs": [
+            "service.json#invoice/1",
+            "billing-intake#1",
+            "invoice-help#1"
+          ],
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "rr": 1.0,
+          "relevant_edges": 1,
+          "edges": 3
+        },
+        {
+          "query": "Which days does a staffed desk operate?",
+          "refs": [],
+          "precision": 0.0,
+          "recall": 0.0,
+          "rr": 0,
+          "relevant_edges": 0,
+          "edges": 0
+        },
+        {
+          "query": "I found two identical line items on my card bill. What details should I compare?",
+          "refs": [],
+          "precision": 0.0,
+          "recall": 0.0,
+          "rr": 0,
+          "relevant_edges": 0,
+          "edges": 0
+        },
+        {
+          "query": "My parcel has no carrier scan, who can look into that?",
+          "refs": [
+            "service.json#delivery/1",
+            "service.json#delivery/2"
+          ],
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "rr": 0.5,
+          "relevant_edges": 2,
+          "edges": 3
+        },
+        {
+          "query": "The reset message is not in my inbox. Where else can I look?",
+          "refs": [
+            "service.json#signin/1",
+            "service.json#signin/2",
+            "service.json#signin/3"
+          ],
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "rr": 0.5,
+          "relevant_edges": 2,
+          "edges": 5
+        },
+        {
+          "query": "Can the chatbot make a final decision on a return?",
+          "refs": [],
+          "precision": 0.0,
+          "recall": 0.0,
+          "rr": 0,
+          "relevant_edges": 0,
+          "edges": 0
+        },
+        {
+          "query": "I selected an incorrect quantity at checkout. How do I review my mistake?",
+          "refs": [
+            "service.json#wrong-order/1",
+            "service.json#wrong-order/2"
+          ],
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "rr": 1.0,
+          "relevant_edges": 1,
+          "edges": 3
+        }
+      ]
+    },
+    "hybrid": {
+      "p_at_3": 0.36666666666666664,
+      "recall_at_3": 0.9166666666666666,
+      "mrr": 0.95,
+      "traversal_relevance": 0.39473684210526316,
+      "queries": [
+        {
+          "query": "The bank took the money and the merchant screen still reads unpaid. Should I pay a second time?",
+          "refs": [
+            "investigation#1",
+            "investigation#2",
+            "billing-intake#2"
+          ],
+          "precision": 0.3333333333333333,
+          "recall": 0.5,
+          "rr": 1.0,
+          "relevant_edges": 4,
+          "edges": 9
+        },
+        {
+          "query": "Does a debit by itself qualify me for reimbursement?",
+          "refs": [
+            "payment-policy#1",
+            "order-policy#1",
+            "investigation#2"
+          ],
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "rr": 1.0,
+          "relevant_edges": 1,
+          "edges": 6
+        },
+        {
+          "query": "My debit has settled but checkout continues to show an unpaid balance. Who reconciles this?",
+          "refs": [
+            "order-policy#1",
+            "investigation#1",
+            "payment-policy#1"
+          ],
+          "precision": 0.6666666666666666,
+          "recall": 0.6666666666666666,
+          "rr": 1.0,
+          "relevant_edges": 4,
+          "edges": 9
+        },
+        {
+          "query": "Where can I grab a printable billing statement?",
+          "refs": [
+            "service.json#invoice/1",
+            "billing-intake#1",
+            "billing-intake#4"
+          ],
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "rr": 1.0,
+          "relevant_edges": 1,
+          "edges": 3
+        },
+        {
+          "query": "Which days does a staffed desk operate?",
+          "refs": [
+            "service.json#hours/1",
+            "billing-intake#3",
+            "service.json#delivery/2"
+          ],
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "rr": 1.0,
+          "relevant_edges": 0,
+          "edges": 0
+        },
+        {
+          "query": "I found two identical line items on my card bill. What details should I compare?",
+          "refs": [
+            "service.json#duplicate/1",
+            "service.json#duplicate/2",
+            "invoice-help#5"
+          ],
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "rr": 1.0,
+          "relevant_edges": 0,
+          "edges": 0
+        },
+        {
+          "query": "My parcel has no carrier scan, who can look into that?",
+          "refs": [
+            "service.json#delivery/1",
+            "service.json#delivery/2",
+            "billing-intake#6"
+          ],
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "rr": 0.5,
+          "relevant_edges": 2,
+          "edges": 3
+        },
+        {
+          "query": "The reset message is not in my inbox. Where else can I look?",
+          "refs": [
+            "service.json#signin/2",
+            "service.json#signin/3",
+            "service.json#signin/1"
+          ],
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "rr": 1.0,
+          "relevant_edges": 2,
+          "edges": 5
+        },
+        {
+          "query": "Can the chatbot make a final decision on a return?",
+          "refs": [
+            "service.json#returns/1",
+            "payment-policy#1",
+            "order-policy#1"
+          ],
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "rr": 1.0,
+          "relevant_edges": 0,
+          "edges": 0
+        },
+        {
+          "query": "I selected an incorrect quantity at checkout. How do I review my mistake?",
+          "refs": [
+            "service.json#wrong-order/1",
+            "service.json#wrong-order/2",
+            "invoice-help#2"
+          ],
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "rr": 1.0,
+          "relevant_edges": 1,
+          "edges": 3
+        }
+      ]
+    }
+  }
+}

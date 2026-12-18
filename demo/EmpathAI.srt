@@ -1,0 +1,72 @@
+1
+00:00:00,000 --> 00:00:05,442
+EmpathAI helps customers work through a problem and reach a person when they
+need one.
+
+2
+00:00:05,542 --> 00:00:12,442
+Here’s a customer who forgot their password. They can type, upload a
+recording, or start a live call.
+
+3
+00:00:12,542 --> 00:00:19,942
+The first reply explains how to request a reset email. Open Source to compare
+the answer with the approved article.
+
+4
+00:00:20,042 --> 00:00:26,692
+The customer says they’re frustrated. The assistant acknowledges that and
+suggests checking the spam folder.
+
+5
+00:00:26,792 --> 00:00:33,442
+The customer chooses Request a human. That puts the case in a simulated queue
+and pauses the assistant.
+
+6
+00:00:33,542 --> 00:00:40,108
+The representative sees the previous steps and can take over. The customer
+does not have to start again.
+
+7
+00:00:40,208 --> 00:00:47,692
+Chat and voice share one workflow. The knowledge graph supplies evidence. A
+separate policy chooses the opening.
+
+8
+00:00:47,792 --> 00:00:54,358
+Now open the speech lab. Select the duplicate charge sample, and listen to
+this synthetic caller.
+
+9
+00:00:54,458 --> 00:00:58,775
+I was charged twice for the same purchase. Can you help me?
+
+10
+00:00:58,875 --> 00:01:05,900
+The raw anger score rounds to a hundred percent. Calibration brings it down to
+52.4 percent.
+
+11
+00:01:06,000 --> 00:01:11,525
+The transcript scores as neutral. The voice prediction alone cannot add an
+apology.
+
+12
+00:01:11,625 --> 00:01:16,775
+I am frustrated. I still cannot sign in to my account.
+
+13
+00:01:16,875 --> 00:01:24,692
+Whisper misheard part of “sign in”, but captured “I am frustrated”. Those
+words take priority over the neutral voice score.
+
+14
+00:01:24,792 --> 00:01:33,942
+On 2,610 acted test clips, calibration reduced overconfidence. Accuracy stayed
+at 42.6 percent.
+
+15
+00:01:34,042 --> 00:01:41,692
+Open the offline walkthrough in a browser. To test your own recording, follow
+the speech lab instructions in the README.

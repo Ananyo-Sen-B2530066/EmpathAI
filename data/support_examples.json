@@ -1,0 +1,5 @@
+{
+  "Duplicate charge": "Customer: Why was I charged for the same order twice?\nAgent: Let me check the invoice with you.\nCustomer: I have already called twice and the extra charge is still there. I want a supervisor.\nAgent: I can review the duplicate payment and explain the dispute process.",
+  "Account access": "Customer: I am locked out of my account again.\nAgent: Did the password reset email arrive?\nCustomer: Yes, that worked. Thank you for helping me get back in.",
+  "Late delivery": "Customer: My package was due yesterday. Can you find it?\nAgent: The tracking page shows a delivery delay.\nCustomer: I needed it today and nobody told me it would be late."
+}

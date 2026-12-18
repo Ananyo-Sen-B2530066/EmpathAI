@@ -1,0 +1,15 @@
+# Speech lab only. Python 3.11; install FFmpeg separately.
+torch
+torchaudio
+torchvision
+transformers>=5,<6
+huggingface-hub
+speechbrain>=1.1,<2
+opencv-python
+openai-whisper
+streamlit>=1.42,<2
+numpy
+pillow
+soundfile
+librosa
+sentencepiece

@@ -1,0 +1,63 @@
+{
+  "defaults": {"source":"EmpathAI fictional service desk","language":"en","version":"1","licence":"Project-authored demo content; no external company policy","access_permissions":"customer","effective_date":null},
+  "documents": [
+    {"path":"billing-intake.md","document_id":"billing-intake","title":"Billing help and payment troubleshooting","category":"dialogue",
+     "entry":{"ask_billing":["billing","I have a billing issue","I have a payment issue","payment issue","payment problem","I need help with my bill","something is wrong with my billing"],
+              "ask_payment_charge":["payment didn't go through","my payment failed at checkout","payment that didn't go to","the payment keeps getting declined","my card payment keeps failing","payment declined"]},
+     "conditions":{
+       "ask_payment_charge":{"billing-intake#3":"I see a charge for the payment.","billing-intake#4":"I do not see a charge for the payment."},
+       "ask_payment_order":{"investigation#1":"The order is unpaid.","billing-intake#5":"The order is paid."}
+     },
+     "answers":{
+       "ask_billing":{
+         "billing-intake#7":["payment","payment issue","I have a payment issue","something is wrong with my payment","the payment"],
+         "billing-intake#2":["payment didn't go through","my payment failed at checkout","payment that didn't go to","the payment keeps getting declined","my card payment keeps failing"],
+          "invoice-help#1":["invoice","it's about an invoice","I have an invoice question","billing statement"],
+          "invoice-help#2":["wrong invoice","I received an incorrect invoice"],
+          "service.json#invoice/1":["download my invoice","where can I find my receipt","I need a copy of my invoice"],
+         "service.json#duplicate/1":["charged twice","two charges for the same purchase","a charge","charge"]},
+       "ask_payment_need":{
+         "billing-intake#2":["payment didn't go through","it didn't go through","my payment failed","payment failed","it was declined","declined","payment that didn't go to","it keeps getting declined","payment failed at checkout"],
+         "service.json#duplicate/1":["a charge","charge","duplicate charge","charged twice","two charges"]},
+       "ask_payment_charge":{
+         "billing-intake#3":["yes","there is a charge","the money left my account","I see a debit","pending","posted"],
+         "billing-intake#4":["no","no charge","nothing on my statement","my balance has not changed","I do not see a debit"]},
+       "ask_payment_order":{
+         "investigation#1":["unpaid","not paid","it still shows unpaid","the order says payment outstanding"],
+         "billing-intake#5":["paid","it says paid now","the order is marked as paid"]},
+       "ask_checkout_error":{
+         "billing-intake#6":["payment declined","transaction failed","checkout timed out","there was no error message","it showed an error code"]}
+     }},
+     {"path":"invoice-help.md","document_id":"invoice-help","title":"Check an incorrect invoice","category":"dialogue",
+      "entry":{"ask_invoice_need":["invoice","it's about an invoice","I have an invoice question","billing statement"],
+               "ask_invoice_mismatch":["wrong invoice","incorrect invoice","I received the wrong invoice","my invoice is incorrect","they sent me the wrong bill","the invoice details don't match my order","I have got the wrong invoice","I have got a wrong invoice","I got the wrong invoice","not sure what is wrong","I don't know what is wrong"]},
+      "answers":{
+        "ask_invoice_need":{"invoice-help#2":["it is incorrect","something is wrong with it","wrong invoice","it has the wrong details","I have got the wrong invoice","I have got a wrong invoice"],
+                            "service.json#invoice/1":["a copy","download it","I need a PDF of my invoice","I need a copy"]},
+        "ask_invoice_mismatch":{"invoice-help#3":["different order","for a different order","this invoice belongs to someone else","the order reference is wrong","it is not my order"],
+                                "invoice-help#4":["wrong amount","the total is incorrect","the order is right but the item is wrong","the amount is wrong","the item is wrong"],
+                                "invoice-help#5":["wrong invoice","incorrect invoice","it is a wrong invoice","I got the wrong invoice","I have got the wrong invoice","I have got a wrong invoice","not sure what is wrong","I don't know what is wrong","how can I tell","what do you mean"]},
+        "invoice_general_review":{"invoice-help#3":["different order","for a different order","this invoice belongs to someone else"],
+                                  "invoice-help#4":["wrong amount","the total is incorrect","the amount is wrong","the item is wrong"]},
+        "invoice_other_order":{"invoice-help#4":["actually the amount is wrong","the total is wrong"]},
+        "invoice_amount_review":{"invoice-help#3":["actually it is for a different order","the order reference is wrong"]}},
+      "offers_review":["invoice_other_order","invoice_amount_review","invoice_general_review"]},
+     {"path":"invoice-review.md","document_id":"invoice-review","title":"Invoice review policy","category":"policy"},
+     {"path":"investigation.md","document_id":"investigation","title":"Payment investigation guide","category":"troubleshooting"},
+    {"path":"payment.md","document_id":"payment-policy","title":"Demo payment policy","category":"policy"},
+    {"path":"order.md","document_id":"order-policy","title":"Demo order policy","category":"policy"}
+  ],
+  "entities": {
+    "Payment discrepancy":["CustomerIssue","debit mismatch","payment failed","money was deducted","payment was deducted","debited","unpaid","charged but"],
+    "payment investigation procedure":["TroubleshootingStep","payment investigation"],
+    "billing review":["EscalationCondition","cannot verify","cannot be verified"],
+    "Incorrect invoice":["CustomerIssue","wrong invoice","incorrect invoice","invoice mismatch","invoice doesn't match my order","wrong bill"],
+    "invoice review policy":["Policy","invoice review policy"],
+    "payment review policy":["Policy","payment policy"],
+    "order status policy":["Policy","order policy"],
+    "refund decisions":["Refund","refund eligibility"],
+    "payment":["Payment","debit","deducted","debited","bank entry"],
+    "order":["Order","orders"],
+    "billing":["SupportDepartment","billing representative"]
+  }
+}

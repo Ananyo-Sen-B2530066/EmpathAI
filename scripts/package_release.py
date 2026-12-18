@@ -1,0 +1,28 @@
+"""Bundle the runnable demo and presentation using a file allowlist."""
+from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile
+
+files = """
+README.md project.md REPORT.md app.py speech_demo.py environment.py .env.example
+requirements.txt requirements-demo.txt requirements-publish.txt
+empathai_cli/requirements.txt empath/voice_client.js
+docs/architecture.png docs/speech-demo.md docs/publishing.md docs/graph-rag.md
+docs/graph-evaluation.json docs/terminal-tests.md
+demo/EmpathAI.html demo/EmpathAI.zip demo/EmpathAI.mp4 demo/EmpathAI.srt
+demo/EmpathAI.pptx demo/EmpathAI-slides.pdf demo/EmpathAI-report.pdf
+models/research/metrics.json models/research/gnn.pt models/research/fusion.pt
+models/research/speech_calibration.json models/cause_ranker.json
+data/support_examples.json data/audio/demo_duplicate_charge.wav
+scripts/demo_password.wav scripts/speech_demo.html scripts/build_speech_demo.py
+scripts/capture_demo.py scripts/publish_demo.py scripts/render_walkthrough.py
+scripts/package_release.py tests/graph_questions.json reports/emotion_eval.json
+""".split()
+for pattern in ("empath/**/*.py", "views/*.py", "empathai_cli/*.py", "tests/*.py",
+                "knowledge/**/*.json", "knowledge/**/*.md"):
+    files.extend(str(p) for p in sorted(Path(".").glob(pattern)))
+
+with ZipFile("demo/EmpathAI-release.zip", "w", ZIP_DEFLATED) as archive:
+    for name in files:
+        if Path(name).is_symlink():
+            raise ValueError(name)
+        archive.write(name, Path("EmpathAI")/name)
