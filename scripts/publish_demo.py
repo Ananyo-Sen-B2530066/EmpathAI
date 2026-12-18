@@ -186,7 +186,7 @@ def slides():
     text(58,505,"Round 2 caught more fear cases (5 → 14 of 50) but fewer neutral cases (1,004 → 873 of 1,256).",22)
     text(58,558,"Macro-F1 gives each emotion equal weight. Accuracy counts every correct prediction.",22)
     text(58,615,f"{names[winner]} led on validation macro-F1. Round 2 led on test macro-F1.",25,teal,True)
-    finish("comparison","Round 1 updated the classifier and final transformer block. Round 2 continued from its best checkpoint, updated two blocks and weighted classes by inverse square root of training frequency. We chose by validation macro-F1. The test split was inspected after round 1 and the upstream model used MELD, so these results are exploratory. The live demo keeps its original models.")
+    finish("comparison","Round 1 updated the classifier and final transformer block. Round 2 continued from its best checkpoint, updated two blocks and weighted classes by inverse square root of training frequency. We chose by validation macro-F1. The test split was inspected after round 1 and the upstream model used MELD, so these results are exploratory. The live demo uses round 1.")
     heading("02   /   Model comparison","What changed when we retrained the models?")
     text(58,157,"Test macro-F1 on the same 135 MELD turns with words, voice and face available.",23)
     original = first["original_matched"]
@@ -203,7 +203,7 @@ def slides():
     box(58,481,1160,106,ink)
     text(80,499,"How often did the combined model predict neutral?   (63 actual neutral turns)",22,white)
     text(80,544,"     ·     ".join(f"{n}: {c} of 135" for n,c in zip(names,counts)),24,mint,True)
-    text(58,626,"We retrained fusion and graph models on 168 turns. Voice and face scores stayed fixed.",22,teal,True)
+    text(58,626,"The live demo uses round 1 for text, fusion and graph analysis. Voice and face models stayed fixed.",22,teal,True)
     finish("insight","The original fusion model missed all 72 non-neutral turns. Both retraining runs weighted rare classes more heavily. With the original text features, the revised training settings alone reached 0.272 for fusion and 0.247 for the graph. The small pilot cannot establish performance on customer calls. See docs/meld-refresh.md.")
     heading("02   /   Model comparison","Does the backbone matter? A separate face study")
     text(58,150,"Same recipe, two backbones: VGG16 and ResNet18, each pretrained and trained from scratch.",22)
@@ -252,7 +252,7 @@ def slides():
         ("0.917","Retrieval recall@3","Hybrid search on 10 authored questions; vector search alone scored 0.867."),
         ("8 / 8","Care scenarios passed","Clarify, recover, abstain, hand off and analyse uploaded media."),
         ("3 / 3","Expected escalations found","Across 16 labelled turns, with no false positives."),
-        ("0.87–1.65 s","First audio after final text","Four live turns in one isolated Chrome run."),
+        ("0.84–1.70 s","First audio after final text","Four synthetic turns in Chrome with round 1."),
         (f'{runs[winner]["test"]["accuracy"]:.2%}',"Text test accuracy",f"{names[winner]} on 2,610 MELD turns. Original accuracy: 47.89%."),
         ("79.16%","Face study test accuracy","ResNet18 pretrained, 9 classes. A separate dataset.")]):
         x=58+(i%3)*392
@@ -263,7 +263,7 @@ def slides():
         text(x+20,y+74,label,19,ink,True)
         text(x+20,y+104,textwrap.fill(body,38),17)
     text(58,616,"Authored tests show the architecture works. Real customers, other machines and fresh installs are untested.",20,teal,True)
-    finish("checks","Retrieval recall measures passage coverage. Eight scenarios exercised the original service desk; three expected escalations are too few to estimate reliability. First audio timing excludes speech capture and endpoint detection. The text card reports the checkpoint selected by validation macro-F1. The face result comes from a separate nine-class notebook. Neither experiment measures customer resolution. Real customer calls remain untested.")
+    finish("checks","Retrieval recall measures passage coverage. Both original and updated models passed the eight scenarios; three expected escalations are too few to estimate reliability. First audio timing excludes speech capture and endpoint detection. The text card reports the checkpoint selected by validation macro-F1. The face result comes from a separate nine-class notebook. Neither experiment measures customer resolution. Real customer calls remain untested.")
     start(ink)
     text(60,58,"EMPATHAI     /     RUN THE DEMO",19,mint,True)
     text(60,145,"Try the same sentence in two tones",48,white,True)

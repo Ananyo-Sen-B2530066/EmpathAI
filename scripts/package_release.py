@@ -9,6 +9,8 @@ empathai_cli/requirements.txt empath/voice_client.js
 docs/architecture.png docs/speech-demo.md docs/publishing.md docs/graph-rag.md docs/demo-preparation.md
 docs/graph-evaluation.json docs/terminal-tests.md docs/meld-refresh.md docs/meld-refresh.json docs/meld-balanced.json
 scripts/evaluate_refresh.py
+scripts/export_ui.py models/meld_ui/text.safetensors models/meld_ui/gnn.pt
+models/meld_ui/fusion.pt models/meld_ui/metrics.json
 demo/EmpathAI.html demo/EmpathAI.zip demo/EmpathAI.mp4 demo/EmpathAI.srt
 demo/EmpathAI.pptx demo/EmpathAI-slides.pdf demo/EmpathAI-report.pdf
 models/research/metrics.json models/research/gnn.pt models/research/fusion.pt

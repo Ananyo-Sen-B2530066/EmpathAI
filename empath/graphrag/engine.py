@@ -106,19 +106,57 @@ class GraphKnowledge(Knowledge):
             return "payment-discrepancy"
         if bundle["lexical"] and any(self.by_ref[r]["issue"]==bundle["lexical"] for r in bundle["refs"]):
             return bundle["lexical"]
+        cosines=bundle.get("cosines") or {}
+        def scoped_faqs(minimum):
+            found={}
+            for ref,value in cosines.items():
+                c=self.by_ref[ref]
+                if c["metadata"]["category"]!="FAQ":
+                    continue
+                scope=self.articles[c["issue"]].get("scope")
+                if scope and re.search(scope,query,re.I) and value>=minimum:
+                    found[c["issue"]]=max(found.get(c["issue"],0.),value)
+            return found
+        # A scoped FAQ should win over a policy passage that merely repeats
+        # the topic wording ("two charges" in the duplicate-charge article).
+        scoped=scoped_faqs(.50)
+        if scoped and max(scoped.values())>=max(cosines.values(),default=0.)-.05:
+            return max(scoped,key=scoped.get)
         if bundle["refs"]:
             ref=bundle["refs"][0]
             c=self.by_ref[ref]
             tokens=set(re.findall(r"[a-z]+",query.lower()))-ENGLISH_STOP_WORDS
             coverage=sum(t in norm(c["title"]+" "+c["passage"]).split() for t in tokens)/max(1,len(tokens))
             if c["metadata"]["category"] not in ("FAQ","dialogue") and coverage>=.5 and bundle["scores"][ref]>=.50:
-                return c["document_id"]
+                # A bare "payment" belongs in billing intake, not the
+                # discrepancy procedure. Require a real discrepancy signal or
+                # an explicit question about the procedure/policy.
+                if (c["metadata"]["category"]=="troubleshooting"
+                        and not (has_debit and mismatch)
+                        and not re.search(r"\b(?:investigation|procedure|policy|policies|guide|reconcil\w*|escalat\w*)\b",query,re.I)):
+                    pass
+                else:
+                    return c["document_id"]
             if c["metadata"]["category"]=="FAQ" and not bundle["lexical"]:
                 # Accept a strong independent semantic match; do not use
                 # graph bonuses as though they were cosine similarities.
                 scope=self.articles[c["issue"]].get("scope")
                 if (not scope or re.search(scope,query,re.I)) and bundle.get("cosines",{}).get(ref,0)>=.65 and coverage>=.20:
                     return c["issue"]
+        if not bundle["lexical"]:
+            # An authored FAQ scope is an explicit list of topics the article
+            # covers. When filler words dilute lexical coverage ("having a
+            # delivery problem"), route to a scoped FAQ whose meaning is close
+            # to the strongest FAQ match, rather than treating the topic as unknown.
+            faq_best={}
+            for ref,value in cosines.items():
+                c=self.by_ref[ref]
+                if c["metadata"]["category"]=="FAQ":
+                    faq_best[c["issue"]]=max(faq_best.get(c["issue"],0.),value)
+            top_faq=max(faq_best.values(),default=0.)
+            scoped={k:v for k,v in scoped_faqs(.28).items() if v>=top_faq-.05}
+            if scoped:
+                return max(scoped,key=scoped.get)
         return None
 
     def search(self,query):

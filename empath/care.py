@@ -2,7 +2,6 @@
 from copy import deepcopy
 import os
 import re
-from pathlib import Path
 from threading import Lock
 from typing import TypedDict
 
@@ -41,6 +40,37 @@ class Turn(TypedDict, total=False):
     tone: dict
     base_reply: str
     style: dict | None
+    reference_supplied: bool
+
+
+def is_bare_no(text):
+    return bool(re.fullmatch(r"(?:no|nope|nah|no thanks|no thank you)[.! ]*", text.strip(), re.I))
+
+
+def declines_offer(text):
+    """A refusal of the human offer, not a report that a step failed."""
+    t = text.casefold().replace("’", "'").strip(" .!")
+    if not re.match(r"^(?:no|nope|nah|not now|no thanks|no thank you|that'?s all)\b", t):
+        return False
+    if re.search(r"\b(?:didn'?t|did not|doesn'?t|does not|not working|still|helped|answer|solve|fix)\b", t):
+        return False
+    return bool(re.fullmatch(
+        r"(?:no|nope|nah|no thanks|no thank you|not now|that'?s all)"
+        r"(?:[, ]+(?:thanks|thank you|that'?s (?:all|fine|okay)|i'?m (?:fine|good|okay)|"
+        r"(?:i )?(?:don'?t|do not) need (?:it|that|one|help|a human(?: representative)?|a representative)"
+        r"(?: (?:right now|now|thanks))?|not right now|it'?s (?:fine|okay)))*", t)
+        or re.search(r"^(?:no|nope)\b.*\b(?:i )?(?:don'?t|do not) need (?:it|that|one|help|a human|a representative)\b", t) is not None)
+
+
+def extract_reference(text):
+    """Find an order/invoice reference while ignoring unrelated numbers."""
+    token = r"([a-z]{0,6}-?\d[a-z0-9-]{2,})"
+    match = re.search(
+        r"\b(?:order|invoice|reference|ref)\s*(?:(?:number|no\.?|ref|reference|id)\s*)?"
+        r"(?:is|was|:|-|#)?\s*" + token + r"\b", text, re.I)
+    if match and sum(ch.isdigit() for ch in match[1]) >= 3:
+        return match[1]
+    return None
 
 
 def recognize_intent(text):
@@ -61,11 +91,26 @@ def recognize_intent(text):
         return "handoff"
     if re.search(r"\b(confused|don't understand|do not understand|what do you mean|explain that|say that again)\b", t):
         return "explain"
-    if t.strip(".! ") in ("no", "not yet", "same problem") or re.search(r"\b(still|again|didn't (?:help|work)|(?:did|does) not work|doesn't work|not (?:working|fixed|resolved)|unsatisfied|frustrated|already tried|no luck|no email)\b", t):
+    if t.strip(".! ") in ("no", "not yet", "same problem") or re.search(r"\b(still|again|didn't (?:help|work|answer|fix|solve|resolve|go through|complete|succeed)|(?:did|does) not (?:work|help|answer|fix|solve|resolve|go through|complete|succeed)|doesn't (?:work|help|resolve|go through)|(?:isn't|is not|wasn't|was not|hasn't|has not|haven't|have not)\s+(?:been\s+)?(?:working|fixed|resolved|solved|sorted|completed?|gone through|processed|settled|successful)|not (?:yet )?(?:working|fixed|resolved|solved|sorted|helpful|completed?|gone through|processed|settled|successful)|unsatisfied|frustrated|already tried|no luck|no email)\b", t):
         return "unresolved"
-    if re.fullmatch(r"(?:yes[, ]+)?(?:it worked|that worked|that fixed it|fixed|resolved|problem solved|it's working now|that answers my question)[.! ]*(?:thanks[.! ]*)?", t):
+    if re.fullmatch(
+            r"(?:(?:yes|ok|okay|sure|thanks|thank you|no|great|good|perfect|nice|no need)[, ]+)?(?:"
+            r"(?:it|that)(?: (?:really|actually|did|does))? ?(?:help(?:ed|s)?(?: me)?|work(?:ed|s|ing)?)(?: now)?|"
+            r"(?:it|that) (?:fixed|solved|resolved) (?:it|the (?:problem|issue|error))|"
+            r"(?:it|that)(?:'s| is| was)? (?:working|fixed|resolved|sorted|completed?|successful|done)(?: now)?|"
+            r"(?:(?:the|my|this) )?(?:problem|issue|error|case|matter|payment|transaction|charge|debit|order|refund)"
+            r"(?:'s| is| was| has| have| had| seems| looks)? (?:been )?(?:now )?"
+            r"(?:working|fixed|resolved|solved|sorted|okay|fine|completed?|done|successful|settled|processed|cleared|"
+            r"gone through|went through|come through|succeeded)(?: now)?|"
+            r"(?:it|that) answer(?:s|ed) (?:my|the) question|"
+            r"(?:it|that) did(?: it)?|"
+            r"that's (?:right|correct)|exactly|"
+            r"(?:it|that) did the trick|"
+            r"problem solved|sorted|all (?:good|sorted|fixed|resolved|set|done)(?: now)?|that's (?:it|great|perfect)|"
+            r"great[, ]+(?:thanks|thank you)|fixed|resolved|solved"
+            r")[,!. ]*(?:(?:thanks|thank you)[.! ]*)?", t):
         return "resolved"
-    if re.fullmatch(r"(?:yes|sure|please do|yes please|ok|okay)[.! ]*", t):
+    if re.fullmatch(r"(?:yes|sure|ok|okay|please|go ahead)(?:[, ]+(?:please|do|do it|go ahead))*[.! ]*", t):
         return "affirm"
     if re.search(r"\b(next step|what next|then what|what now|i did that|done that)\b", t):
         return "next"
@@ -97,7 +142,7 @@ class Care:
         # Shared by the reply worker and the analysis worker during live calls.
         with self._analyst_lock:
             if "analyst" not in self.__dict__:
-                self.__dict__["analyst"] = Assistant(Path(os.getenv("EMPATH_MODELS", "models/research")))
+                self.__dict__["analyst"] = Assistant()
             return self.__dict__["analyst"]
 
     def respond(self, case, text, segments=None, path=None, video=False, *,
@@ -158,13 +203,17 @@ class Care:
     def history(self, s):
         case = s["case"]
         if case["status"] != "open" or s["intent"] in ("check_in", "acknowledge"):
-            return {"case": case}
-        reference = re.search(r"\b(?:order|invoice|reference)\s*(?:number|ref)?\s*[:#-]?\s*([a-z]{0,5}[-]?\d{3,10})\b",
-                              s["text"], re.I)
+            return {"case": case, "reference_supplied": False}
+        reference = extract_reference(s["text"])
         if reference:
-            case["reference"] = reference[1]
+            case["reference"] = reference
         hit = s["hit"]
-        new_topic = s["intent"] in ("question","access_clarification","payment_investigation") or (not case["issue"] and s["intent"] == "unresolved")
+        # Installing a new FAQ topic replaces the old guidance; a bare
+        # recognition retry reuses the pending dialogue question.
+        if s.get("dialogue_source"):
+            new_topic = True
+        else:
+            new_topic = s["intent"] in ("question","access_clarification","payment_investigation") or (not case["issue"] and s["intent"] == "unresolved")
         if hit and hit != case["issue"] and (new_topic or s.get("dialogue_source")):
             case.update(issue=hit, steps=[], failures=0, offered=False)
         last = [m["text"].casefold() for m in case["messages"] if m["role"] == "customer"]
@@ -174,9 +223,13 @@ class Care:
                               for i in range(max(0, len(words)-2*n+1)))
         repeated = (len(last)>1 and last[-1] in last[:-1]) or phrase_repeated
         case["repeat"] = repeated
-        if s["intent"] == "unresolved" or repeated:
+        prior = next((m for m in reversed(case["messages"][:-1]) if m["role"] == "assistant"), {})
+        declined = bool(case.get("offered")) and declines_offer(s["text"])
+        failed_turn = (s["intent"] == "unresolved" and not s.get("dialogue_source") and not declined
+                       and not (is_bare_no(s["text"]) and prior.get("action") in ("decline", "clarify")))
+        if failed_turn or repeated:
             case["failures"] += 1
-        return {"case": case}
+        return {"case": case, "reference_supplied": reference is not None}
 
     def insights(self, s):
         case = s["case"]
@@ -263,6 +316,7 @@ class Care:
 
     def decide(self, s):
         case, intent = s["case"], s["intent"]
+        prior = next((m for m in reversed(case["messages"][:-1]) if m["role"]=="assistant"), {})
         if case["status"] in ("waiting", "agent"):
             return {"action": "relay"}
         accepts_offer = intent == "affirm" or s["text"].lower().strip(" .!") in ("ok", "okay", "all right")
@@ -270,8 +324,12 @@ class Care:
             return {"action": "ticket"}
         if intent in ("check_in", "acknowledge"):
             return {"action": intent}
-        if case["offered"] and s["text"].strip(".! ").lower() in ("no","no thanks","not now"):
-            return {"action":"clarify"}
+        if intent == "resolved":
+            return {"action": "resolve"}
+        if case["offered"] and declines_offer(s["text"]):
+            return {"action": "decline"}
+        if is_bare_no(s["text"]) and prior.get("action") in ("decline", "clarify") and not s.get("dialogue_source"):
+            return {"action": "clarify"}
         if case["failures"] >= 2:
             return {"action": "offer"}
         emotion = s.get("emotion_state") or {}
@@ -302,7 +360,13 @@ class Care:
             sources=[self.kb.by_ref[r] for r in s["retrieval"]["refs"] if self.kb.by_ref[r]["document_id"]==s["hit"]]
             if sources:
                 return {"action":"graph_answer","source":sources[0],"evidence":sources[:1]}
-        prior = next((m for m in reversed(case["messages"]) if m["role"]=="assistant"), {})
+        if s.get("reference_supplied") and not s.get("dialogue_source") and s["hit"] in (None, case.get("issue")):
+            if case.get("issue") in self.kb.articles and case.get("steps"):
+                source = self.kb.by_ref.get(case["steps"][-1]) or self.kb.lookup(case["issue"], len(case["steps"]) - 1)
+                if source:
+                    return {"action": "reference", "source": source}
+            elif not case.get("issue"):
+                return {"action": "reference"}
         if intent == "explain" and prior.get("source"):
             return {"action":"explain", "source":prior["source"]}
         if prior.get("action") == "ask_payment_resolved" and intent in ("affirm","resolved"):
@@ -376,6 +440,14 @@ class Care:
             reply = ("You mentioned reference "+case["reference"]+"." if case.get("reference")
                      else "I haven’t found an order or invoice reference in this conversation.")
             return self._generated(s, reply, "conversation memory")
+        if action == "reference":
+            reference = case.get("reference", "")
+            if s.get("source"):
+                body = (f"Thanks — I’ve recorded reference {reference} for this request.\n\n"
+                        f"{s['source']['passage']}\n\nWould you like me to pass this to a human representative?")
+            else:
+                body = f"Thanks — I’ve recorded reference {reference}. What issue would you like help with?"
+            return self._generated(s, body, "conversation memory")
         if action == "answer":
             source = s["source"]
             passage = source["passage"]
@@ -391,6 +463,7 @@ class Care:
             "clarify": "What are you trying to do, and what happens instead? For example, is this about signing in, billing, or a delivery?",
             "unknown": "I don’t have a reliable answer to that in the demo knowledge base. Would you like a human representative to review it?",
             "offer": "It sounds like this is still unresolved. Rather than repeat a step, would you like me to pass the conversation to a human representative?",
+            "decline": "Understood — I won’t pass this to a representative. You can ask for a human at any time or tell me if there is anything else I can help with.",
             "ticket": "I’ve placed this conversation in the demo human-support queue with a summary. You can add details here while you wait.",
             "resolve": "Thanks for confirming. I’ll mark this conversation resolved.",
             "relay": ""}
@@ -432,7 +505,8 @@ class Care:
             case["emotion_history"] = history[-8:]
         if s.get("style") and s["style"].get("prefix"):
             case["last_tone_prefix"] = s["style"]["prefix"]
-        case["offered"] = action in ("unknown", "offer","checkout_review")
+        case["offered"] = action in ("unknown", "offer", "checkout_review") or (
+            action == "reference" and bool(s.get("source")))
         if s.get("dialogue_source") and action in s["dialogue_source"]["metadata"].get("offers_review",[]):
             case["offered"] = True
         if action == "relay":
@@ -443,12 +517,12 @@ class Care:
             msg["style"] = s["style"]
         if s.get("evidence"):
             msg.update(evidence=s["evidence"],paths=s["retrieval"]["edges"])
-        if s.get("dialogue_source") and action not in ("ticket","resolve","relay"):
+        if s.get("dialogue_source") and s.get("action") == s["dialogue_source"]["section"]:
             msg["source"]=s["dialogue_source"]
         if action in ("answer","graph_answer"):
             msg["source"] = s["source"]
             case["steps"].append(s["source"]["ref"])
-        elif action == "explain":
+        elif action in ("explain","reference") and s.get("source"):
             msg["source"] = s["source"]
         elif action == "ticket":
             reason = "affirm" if s["intent"] == "acknowledge" else s["intent"]

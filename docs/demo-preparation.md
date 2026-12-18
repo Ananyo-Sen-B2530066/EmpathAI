@@ -50,7 +50,7 @@ open demo/EmpathAI.html
 | 3 | How does a question become an answer? | “Speech becomes text; typed messages skip that step. The workflow finds approved guidance, reads the customer’s tone and history, and replies with a citation. A human can take over and the assistant stops.” | 50 s |
 | 4 | “I’m frustrated. I still can’t sign in.” | “The first answer was the reset email. On the follow-up, the help article decides the next step — check spam and confirm the email — and the customer’s own words choose the opening.” | 45 s |
 | 5 | Did fine-tuning help the text model? | “Round 1 improved accuracy, mostly on neutral examples. In round 2 we gave rare emotions more weight. The highlighted checkpoint scored highest on validation macro-F1, which gives all seven emotions equal weight.” | 40 s |
-| 6 | What changed when we retrained the models? | “Here we compare only the 135 turns with all three signals. The original combined model predicted neutral 134 times. We retrained with class weights and updated text scores. The live demo still uses the original models.” | 40 s |
+| 6 | What changed when we retrained the models? | “Here we compare only the 135 turns with all three signals. The original combined model predicted neutral 134 times. The live demo uses round 1 with its matching fusion and graph models. Look for meld_ui in the sidebar.” | 40 s |
 | 7 | Does the backbone matter? | “This separate study has nine face classes. Pretrained ResNet18 led the custom version by 2.87 validation points. Both VGG16 variants peaked in the first epoch. The logs do not explain why.” | 45 s |
 | 8 | Can we trust a confident voice prediction? | “On 2,610 MELD clips, calibration cut the confidence gap from 0.563 to 0.097. Accuracy stayed at 42.6%, below the 48.1% you would get by always saying neutral. That is why the customer’s words lead and voice can only support or soften.” | 45 s |
 | 9 | Does the assistant remember what failed? | “Live demo: send ‘I forgot my password’, open the source, then say ‘I am frustrated and it still does not work’. Get a brief apology and the second step, cited.” | 30 s |
@@ -72,7 +72,7 @@ If the slot is shorter, drop slides 5–7 and keep 2, 3, 8 and 12.
 
 **B. Speech lab — `http://127.0.0.1:8502`**
 
-1. Choose the sample **Demo Duplicate Charge**, press **Analyze recording**. Read the three scores aloud: raw anger near 100%, calibrated 52.4%, adjusted text neutral 46.0%. Point out that no extra opening is added.
+1. Choose the sample **Demo Duplicate Charge**, press **Analyze recording**. Read the three scores aloud: raw anger near 100%, calibrated 52.4%, adjusted text neutral 59.0%. Point out that no extra opening is added.
 2. Choose **Demo Password**, analyze. Whisper heard “side into” instead of “sign in” but captured “I am frustrated”; the explicit wording drives the acknowledgment even though the voice is neutral. This is the honesty moment of the demo — show the transcript error.
 3. Optional: open **Microphone**, say “I can't sign in” twice with different tone, and compare transcripts before scores. Use headphones so the assistant voice is not picked up. If the browser denies the microphone, skip — do not debug in front of the room.
 

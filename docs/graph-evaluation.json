@@ -9,13 +9,13 @@
       "precision": 1.0,
       "recall": 1.0,
       "f1": 1.0,
-      "gold": 11
+      "gold": 20
     },
     "relations": {
       "precision": 1.0,
       "recall": 1.0,
       "f1": 1.0,
-      "gold": 11
+      "gold": 21
     }
   },
   "dialogue": {
@@ -115,7 +115,7 @@
           "refs": [
             "service.json#delivery/1",
             "service.json#delivery/2",
-            "billing-intake#6"
+            "service-policies#1"
           ],
           "precision": 0.3333333333333333,
           "recall": 1.0,
@@ -140,8 +140,8 @@
           "query": "Can the chatbot make a final decision on a return?",
           "refs": [
             "service.json#returns/1",
-            "payment-policy#1",
-            "order-policy#1"
+            "service-policies#4",
+            "payment-policy#1"
           ],
           "precision": 0.3333333333333333,
           "recall": 1.0,
@@ -165,10 +165,10 @@
       ]
     },
     "graph": {
-      "p_at_3": 0.3,
-      "recall_at_3": 0.6666666666666666,
-      "mrr": 0.48333333333333334,
-      "traversal_relevance": 0.39473684210526316,
+      "p_at_3": 0.26666666666666666,
+      "recall_at_3": 0.5666666666666667,
+      "mrr": 0.3833333333333333,
+      "traversal_relevance": 0.358974358974359,
       "queries": [
         {
           "query": "The bank took the money and the merchant screen still reads unpaid. Should I pay a second time?",
@@ -181,7 +181,7 @@
           "recall": 1.0,
           "rr": 1.0,
           "relevant_edges": 4,
-          "edges": 9
+          "edges": 11
         },
         {
           "query": "Does a debit by itself qualify me for reimbursement?",
@@ -207,7 +207,7 @@
           "recall": 0.6666666666666666,
           "rr": 0.5,
           "relevant_edges": 4,
-          "edges": 9
+          "edges": 11
         },
         {
           "query": "Where can I grab a printable billing statement?",
@@ -276,15 +276,12 @@
         },
         {
           "query": "I selected an incorrect quantity at checkout. How do I review my mistake?",
-          "refs": [
-            "service.json#wrong-order/1",
-            "service.json#wrong-order/2"
-          ],
-          "precision": 0.3333333333333333,
-          "recall": 1.0,
-          "rr": 1.0,
-          "relevant_edges": 1,
-          "edges": 3
+          "refs": [],
+          "precision": 0.0,
+          "recall": 0.0,
+          "rr": 0,
+          "relevant_edges": 0,
+          "edges": 0
         }
       ]
     },
@@ -292,7 +289,7 @@
       "p_at_3": 0.36666666666666664,
       "recall_at_3": 0.9166666666666666,
       "mrr": 0.95,
-      "traversal_relevance": 0.39473684210526316,
+      "traversal_relevance": 0.358974358974359,
       "queries": [
         {
           "query": "The bank took the money and the merchant screen still reads unpaid. Should I pay a second time?",
@@ -305,7 +302,7 @@
           "recall": 0.5,
           "rr": 1.0,
           "relevant_edges": 4,
-          "edges": 9
+          "edges": 11
         },
         {
           "query": "Does a debit by itself qualify me for reimbursement?",
@@ -331,7 +328,7 @@
           "recall": 0.6666666666666666,
           "rr": 1.0,
           "relevant_edges": 4,
-          "edges": 9
+          "edges": 11
         },
         {
           "query": "Where can I grab a printable billing statement?",
@@ -377,7 +374,7 @@
           "refs": [
             "service.json#delivery/1",
             "service.json#delivery/2",
-            "billing-intake#6"
+            "service-policies#1"
           ],
           "precision": 0.3333333333333333,
           "recall": 1.0,
@@ -402,8 +399,8 @@
           "query": "Can the chatbot make a final decision on a return?",
           "refs": [
             "service.json#returns/1",
-            "payment-policy#1",
-            "order-policy#1"
+            "service-policies#4",
+            "payment-policy#1"
           ],
           "precision": 0.3333333333333333,
           "recall": 1.0,
@@ -421,8 +418,8 @@
           "precision": 0.3333333333333333,
           "recall": 1.0,
           "rr": 1.0,
-          "relevant_edges": 1,
-          "edges": 3
+          "relevant_edges": 0,
+          "edges": 0
         }
       ]
     }

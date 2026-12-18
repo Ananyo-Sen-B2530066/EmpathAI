@@ -32,7 +32,27 @@ Round 2 peaked at epoch 4 (validation macro-F1 0.4003), behind round 1 (0.4066).
 | Fusion | 51.11% | 0.343 |
 | Graph | 50.37% | 0.358 |
 
-Text still leads on both measures. The round 2 fusion model predicted neutral 43 times. Models are saved locally under `models/meld_refresh/` and `models/meld_balanced/`. Neither replaces the application defaults.
+Text still leads on both measures. The round 2 fusion model predicted neutral 43 times. Full training outputs stay local under `models/meld_refresh/` and `models/meld_balanced/`.
+
+## Which model runs in the UI?
+
+The service desk, review lab, speech lab and terminal use **round 1** by default. The service desk and review lab also load the corresponding fusion and graph weights. Their matched test macro-F1 scores are 0.284 and 0.297. The round 2 scores in the comparison are experimental. The original face and speech models, speech calibration, retrieval and handoff rules remain in place.
+
+`models/meld_ui/text.safetensors` contains the trained final transformer block and classifier. The loader applies them to the pinned public base (`0e1cd914e3d46199ed785853e12b57304e04178b`). After reproducing round 1, run `python -m scripts.export_ui` to rebuild the bundle. The exporter checks all 105 tensors against the full checkpoint. Keep the matching fusion, graph and metrics files together. Restart Streamlit after changing models. For the original configuration use `EMPATH_MODELS=models/research`.
+
+The packaged UI encoder reproduced the full round 1 confusion matrix across 2,610 MELD test turns (61.23% accuracy, 0.405 macro-F1). Both configurations passed the eight scripted care scenarios with identical recorded results, including 3/3 expected escalations across 16 turns and no false positives. This comparison covers actions and evidence checks; emotion scores and wording can differ.
+
+### Check the integration
+
+From the project root, activate the full environment. With the models already cached, Chrome and Playwright installed, run each test module in a separate process to release model memory between browser tests:
+
+```sh
+for file in tests/test_*.py; do
+  HF_HUB_OFFLINE=1 python -m unittest "$file" || break
+done
+```
+
+The live call test uses a synthetic microphone and a video fixture from the research workspace. For a checkout without that fixture, run `python -m unittest tests.test_runtime_models tests.test_interface` to check model selection, the speech lab, the review table and the customer-to-agent flow. In the speech lab, the duplicate-charge sample produced 59.0% adjusted neutral text with round 1 versus 46.0% with the original model. Both produced the same calibrated voice score and no extra opening.
 
 ## How to repeat the experiment
 

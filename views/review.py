@@ -6,15 +6,15 @@ import pandas as pd
 import streamlit as st
 
 from empath.graph import peak, topics
-from empath.recognition import LABELS
+from empath.recognition import LABELS, runtime_dir
 from empath.workflow import Assistant
 from empath.ui import agent_scope
 from empath.media import transcribe
 
 
 @st.cache_resource
-def assistant(checkpoints):
-    return Assistant()
+def assistant(directory, checkpoints):
+    return Assistant(directory)
 
 
 def parse_lines(text):
@@ -65,7 +65,8 @@ def display(result):
 
 st.title("EmpathAI · Conversation review")
 agent_scope()
-report_path = Path("models/research/metrics.json")
+directory = runtime_dir()
+report_path = directory/"metrics.json"
 if report_path.exists():
     with st.expander("MELD ablation results"):
         report = json.loads(report_path.read_text())
@@ -110,8 +111,8 @@ if st.button("Analyze", type="primary"):
             if not rows:
                 st.info("Provide a transcript or a recording with audible speech.")
             else:
-                versions = tuple(p.stat().st_mtime_ns for p in sorted(Path("models/research").glob("*.pt")))
-                result = assistant(versions).flow.invoke(dict(rows=rows, path=path, video=video, use_llm=llm))
+                versions = tuple(p.stat().st_mtime_ns for p in sorted(directory.glob("*")) if p.is_file())
+                result = assistant(directory, versions).flow.invoke(dict(rows=rows, path=path, video=video, use_llm=llm))
                 display(result)
     except (OSError, RuntimeError, ValueError) as exc:
         st.error(str(exc))

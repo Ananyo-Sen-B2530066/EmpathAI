@@ -8,12 +8,12 @@ import streamlit as st
 from empath.graphrag.tone import (calibrate_speech, calibrate_text_only,
                                   derive_emotion_state, load_speech_calibration, plan_tone)
 from empath.media import transcribe
-from empath.recognition import LABELS, Recognizers, audio
+from empath.recognition import LABELS, Recognizers, audio, runtime_text, runtime_dir
 
 
 @st.cache_resource
-def backend():
-    return Recognizers(), Lock()
+def backend(checkpoint):
+    return Recognizers(checkpoint), Lock()
 
 
 def peak(scores):
@@ -22,6 +22,7 @@ def peak(scores):
 
 st.set_page_config(page_title="EmpathAI · Speech lab", layout="wide")
 st.title("EmpathAI · Speech lab")
+st.caption(f"Text model: {runtime_dir().name} · Voice model: SpeechBrain")
 st.write("Compare the words and voice in one short English utterance. "
          "These predictions can be wrong. Use a sample or your own non-sensitive recording.")
 source = st.radio("Audio source", ["Sample", "Microphone", "Upload"], horizontal=True)
@@ -50,7 +51,7 @@ if st.button("Analyze recording", type="primary", disabled=not data):
             if wave.numel() > 20 * 16000:
                 st.error("Choose a shorter recording (20 seconds maximum).")
                 st.stop()
-            model, lock = backend()
+            model, lock = backend(runtime_text())
             with lock:
                 transcript = " ".join(s["text"] for s in transcribe(path))
                 speech = model.speech(wave)

@@ -37,6 +37,7 @@ def prepare_handoff(case,reason):
     memory=case.get("knowledge_memory",{})
     sources={s["ref"]:s for m in messages for s in m.get("evidence",[])}
     return dict(id="DEMO-"+case["id"][:12],reason=reason,issue=case["issue"] or "Needs clarification",
+                reference=case.get("reference"),
                 summary=f"{case['issue'] or 'Unclassified request'}; {len(case['steps'])} guidance step(s) supplied; human review requested.",
                 stated_problem=stated[0] if stated else "",intent=memory.get("intent"),
                 entities=memory.get("entities",[]),step_outcomes=memory.get("outcomes",[]),

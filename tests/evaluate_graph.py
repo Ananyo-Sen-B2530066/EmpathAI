@@ -26,13 +26,19 @@ def scores(kb, rows, mode, depth):
 
 
 def extraction(kb):
-    # Independently labelled assertions from the three authored policy/procedure files.
+    # Independently labelled assertions from the authored policy/procedure files.
     records = [c for c in kb.records if c["metadata"]["category"] in ("policy","troubleshooting")]
     lexicon = json.loads(Path("knowledge/approved/catalog.json").read_text())["entities"]
     nodes, edges = extract_graph(records, lexicon)
     actual = {(e["a"], e["rel"], e["b"], e["ref"]) for e in edges if e["rel"] != "DOCUMENT_DESCRIBES_ENTITY"}
     issue = "CustomerIssue:payment discrepancy"
     invoice = "CustomerIssue:incorrect invoice"
+    delivery = "CustomerIssue:delivery tracking issue"
+    signin = "CustomerIssue:sign-in recovery issue"
+    duplicate = "CustomerIssue:duplicate charge issue"
+    returns = "CustomerIssue:return or refund request"
+    wrong_order = "CustomerIssue:wrong order issue"
+    support = "EscalationCondition:support review"
     gold = {
         (issue,"ISSUE_CONCERNS_PAYMENT","Payment:payment","investigation#1"),
         (issue,"ISSUE_CONCERNS_ORDER","Order:order","investigation#1"),
@@ -45,6 +51,16 @@ def extraction(kb):
         (invoice,"ISSUE_RELATES_TO_POLICY","Policy:invoice review policy","invoice-review#1"),
         (invoice,"ISSUE_REQUIRES_ESCALATION","EscalationCondition:billing review","invoice-review#1"),
         ("Policy:invoice review policy","POLICY_GOVERNS_ACTION","Refund:refund decisions","invoice-review#1"),
+        (delivery,"ISSUE_REQUIRES_ESCALATION",support,"service-policies#1"),
+        (delivery,"ISSUE_REQUIRES_TROUBLESHOOTING","TroubleshootingStep:delivery tracking procedure","service-policies#1"),
+        (signin,"ISSUE_REQUIRES_ESCALATION",support,"service-policies#2"),
+        (signin,"ISSUE_REQUIRES_TROUBLESHOOTING","TroubleshootingStep:account recovery procedure","service-policies#2"),
+        (duplicate,"ISSUE_REQUIRES_ESCALATION","EscalationCondition:billing review","service-policies#3"),
+        (duplicate,"ISSUE_RELATES_TO_POLICY","Policy:payment review policy","service-policies#3"),
+        (returns,"ISSUE_REQUIRES_ESCALATION",support,"service-policies#4"),
+        (returns,"ISSUE_RELATES_TO_POLICY","Policy:return review policy","service-policies#4"),
+        ("Policy:return review policy","POLICY_GOVERNS_ACTION","Refund:refund decisions","service-policies#4"),
+        (wrong_order,"ISSUE_REQUIRES_ESCALATION",support,"service-policies#5"),
     }
     def prf(found, expected):
         p = len(found & expected)/len(found) if found else 0

@@ -1,5 +1,6 @@
 """Utterance-level probability features in MELD label order."""
 from functools import cached_property
+import os
 from pathlib import Path
 import subprocess
 
@@ -16,8 +17,25 @@ MODES = ("face", "speech", "text")
 ALIASES = {"angry": "anger", "happy": "joy", "sad": "sadness", "ang": "anger",
            "neu": "neutral", "hap": "joy"}
 TEXT = "j-hartmann/emotion-english-distilroberta-base"
+TEXT_REVISION = "0e1cd914e3d46199ed785853e12b57304e04178b"
+UI_MODELS = Path("models/meld_ui")
+TUNED_LAYERS = ("roberta.encoder.layer.5.", "classifier.")
 FACE = "trpakov/vit-face-expression"
 SPEECH = "speechbrain/emotion-recognition-wav2vec2-IEMOCAP"
+
+
+def runtime_dir():
+    return Path(os.getenv("EMPATH_MODELS") or UI_MODELS)
+
+
+def runtime_text():
+    directory = runtime_dir()
+    if directory.resolve() == UI_MODELS.resolve():
+        return str(directory/"text.safetensors")
+    for name in ("fusion.pt", "gnn.pt"):
+        if (directory/name).is_file():
+            return torch.load(directory/name, map_location="cpu", weights_only=True)["text_model"]
+    return TEXT
 
 
 def snapshot(name, **kwargs):
@@ -54,9 +72,21 @@ class Recognizers:
 
     @cached_property
     def language(self):
-        path = snapshot(self.text_model, allow_patterns=["*.json", "*.safetensors", "pytorch_model.bin", "merges.txt"])
-        return (AutoTokenizer.from_pretrained(path),
-                AutoModelForSequenceClassification.from_pretrained(path).to(self.device).eval())
+        overlay = str(self.text_model).endswith(".safetensors")
+        if overlay and not Path(self.text_model).is_file():
+            raise FileNotFoundError(f"Missing tuned layers: {self.text_model}. Restore them or set EMPATH_MODELS=models/research.")
+        path = snapshot(TEXT if overlay else self.text_model,
+                        **({"revision": TEXT_REVISION} if overlay else {}),
+                        allow_patterns=["*.json", "*.safetensors", "pytorch_model.bin", "merges.txt"])
+        model = AutoModelForSequenceClassification.from_pretrained(path)
+        if overlay:
+            from safetensors.torch import load_file
+            layers = load_file(str(self.text_model))
+            state = model.state_dict()
+            if set(layers) != {k for k in state if k.startswith(TUNED_LAYERS)}:
+                raise ValueError("Incomplete or incompatible MELD text layers")
+            model.load_state_dict({**state, **layers})
+        return AutoTokenizer.from_pretrained(path), model.to(self.device).eval()
 
     @cached_property
     def vision(self):

@@ -21,7 +21,8 @@ chapters = [
     ("wording","Sample audio   /   Account access","I am frustrated. I still cannot sign in to my account.", "scripts/demo_password.wav"),
     ("wording","09   /   Verify the transcript","Whisper misheard part of “sign in”, but captured “I am frustrated”. Those words take priority over the neutral voice score."),
     ("metrics","10   /   Read the benchmark","On twenty six hundred and ten acted test clips, calibration reduced overconfidence. Accuracy stayed at forty two point six percent."),
-    ("end","11   /   Try it yourself","Open the offline walkthrough in a browser. To test your own recording, follow the speech lab instructions in the read me.")
+    ("comparison","11   /   The live text model","The app uses round one. It scored highest on validation macro F one and classified about sixty one percent of test transcripts correctly."),
+    ("end","12   /   Try it yourself","Open the offline walkthrough in a browser. To test your own recording, follow the speech lab instructions in the read me.")
 ]
 
 
@@ -62,6 +63,7 @@ def render():
         frame.paste(source,((1920-source.width)//2,64+(840-source.height)//2))
         caption = words.replace("Empath A I","EmpathAI").replace("fifty two point four","52.4").replace(
             "twenty six hundred and ten","2,610").replace("forty two point six","42.6").replace("read me","README")
+        caption = caption.replace("macro F one", "macro-F1").replace("sixty one percent", "61%")
         lines = textwrap.wrap(caption,78)
         for j,line in enumerate(lines):
             assert draw.textlength(line,font=font(39)) < 1840
@@ -72,7 +74,7 @@ def render():
         filters = (f"[0:v]fps=24[base];color=c=0xA8F4D5:s=1920x8:r=24[bar];"
                    f"[base][bar]overlay=x='1920*({i}+t/{frames/24})/{len(chapters)}-1920':y=1072")
         focus = {1:(504,743,912,104),2:(571,451,845,181),3:(517,255,897,108),
-                 4:(493,327,934,101),5:(499,638,243,86),7:(198,678,239,99),
+                 4:(493,327,934,101),5:(499,638,243,86),7:(198,733,239,99),
                  9:(197,305,983,135),10:(197,503,1524,108),12:(196,234,1507,76)}
         if i in focus:
             x,y,w,h = focus[i]

@@ -5,6 +5,7 @@ torchvision==0.29.2
 torchaudio==2.11.1
 torch-geometric==2.8.1
 transformers==5.27.1
+safetensors
 huggingface-hub==2.7.0
 speechbrain==1.1.2
 opencv-python==5.1.0.95

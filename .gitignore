@@ -49,6 +49,12 @@ dist/
 !/models/research/
 !/models/care_sweep/
 !/models/train.ipynb
+!/models/meld_ui/
+/models/meld_ui/*
+!/models/meld_ui/text.safetensors
+!/models/meld_ui/fusion.pt
+!/models/meld_ui/gnn.pt
+!/models/meld_ui/metrics.json
 /models/research/*
 /models/care_sweep/*
 !/models/research/speech_calibration.json

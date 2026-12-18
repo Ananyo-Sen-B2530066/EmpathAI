@@ -1,5 +1,7 @@
 # EmpathAI · Speech demo
 
+The `meld_ui` text classifier uses the round 1 fine-tuned layers included in the ZIP. First use downloads the pinned public base model. The offline HTML includes saved results. SpeechBrain and the voice calibration are unchanged.
+
 ## Open the walkthrough (no installation)
 
 Extract `EmpathAI.zip` and open `EmpathAI.html` in a modern browser. In the full project, open `demo/EmpathAI.html`. You can send the HTML file alone. Download and open it locally if a preview blocks its buttons. Audio, styling and saved model results are embedded; no internet connection, microphone or sign-in is needed.

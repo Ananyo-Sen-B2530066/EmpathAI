@@ -8,7 +8,7 @@ EmpathAI brings those tasks together in a working English-language service desk.
 
 **The main finding:** the system can usefully adapt its response even when its emotion predictions are unreliable. It can act on what the customer explicitly says, track unresolved steps and make its advice traceable. Voice predictions need a much smaller role. In the full speech test, a simple guess of “neutral” would have beaten the model on accuracy.
 
-[Watch the 1:42 walkthrough](demo/EmpathAI.mp4) · [Open the offline demo](demo/EmpathAI.html) · [Run the project](README.md) · [View the slides](demo/EmpathAI-slides.pdf) · [Read the technical report](REPORT.md)
+[Watch the narrated walkthrough](demo/EmpathAI.mp4) · [Open the offline demo](demo/EmpathAI.html) · [Run the project](README.md) · [View the slides](demo/EmpathAI-slides.pdf) · [Read the technical report](REPORT.md)
 
 ## 1. What problem does it solve?
 
@@ -35,7 +35,7 @@ The design separates three decisions: **what advice is supported, how to deliver
 | **Terminal test bench** | Test recognition, microphone and camera access, text and voice conversations, playback and integration without opening the browser app. |
 | **Evaluation and presentation materials** | Reproduce selected checks, inspect model comparisons and confusion matrices, or demonstrate saved examples without installing the models. |
 
-The service uses a fictional knowledge base covering sign-in, invoices, payments, deliveries, returns, orders and service information. It has no connection to a real customer account, bank, order system or contact center.
+The service uses a fictional knowledge base covering sign-in, invoices, payments, deliveries, returns, wrong orders and service information. It tracks the active topic across turns, retries a pending billing question after an unclear reply, records supplied order references and passes them into the handoff summary. It has no connection to a real customer account, bank, order system or contact center.
 
 ## 3. Follow one case from start to finish
 
@@ -128,7 +128,7 @@ Adding conversation history helped identify anger in this pilot, but the resulti
 
 ### What happened after fine-tuning?
 
-On 2,610 MELD test turns, text accuracy rose from 47.89% to 61.23% in round 1. Giving rare emotions more weight in round 2 reduced accuracy to 57.85% while improving test macro-F1 from 0.405 to 0.419. The first round still led on validation macro-F1. With round 2 features, fusion and graph macro-F1 reached 0.343 and 0.358 on the original 135-turn subset. Text alone scored 0.395 there. See the [experiment and limitations](docs/meld-refresh.md). The demo uses the original checkpoints.
+On 2,610 MELD test turns, text accuracy rose from 47.89% to 61.23% in round 1. Giving rare emotions more weight in round 2 reduced accuracy to 57.85% while improving test macro-F1 from 0.405 to 0.419. **The UI uses round 1** because it led on validation macro-F1. On the 135-turn subset, its text, fusion and graph macro-F1 scores were 0.379, 0.284 and 0.297. Round 2 scored 0.395, 0.343 and 0.358 respectively. See the [experiment and limitations](docs/meld-refresh.md).
 
 ### A confident voice prediction can still be wrong
 
@@ -167,7 +167,7 @@ Both VGG16 variants peaked at epoch one and stopped after six epochs. Identical 
 | Document retrieval | On ten authored test questions, hybrid search found 91.7% of relevant passages within its first three results, compared with 86.7% for vector search alone. | Following document relationships helped on this small set. This is a retrieval score, not answer accuracy. |
 | Customer-care scenarios | All eight passed, including clarification, recovery, unsupported questions, human takeover and media processing. | The system followed the expected paths. Two cases reached confirmed self-service resolution; the other tests had different goals. |
 | Escalation routing | Three expected escalations found, no false positives across 16 labeled turns. | The authored examples passed. Three positive cases are too few to estimate real-world reliability. |
-| Live browser call | First audio arrived 0.87–1.65 seconds after final text over four turns in one isolated run. | The call supported interruption, topic correction and handoff. This excludes capture and end-of-speech detection. Concurrent benchmarks caused timeouts. |
+| Live browser call | First audio arrived 0.84–1.70 seconds after final text over four synthetic turns with round 1. | The call supported interruption, topic correction and handoff. This excludes capture and end-of-speech detection. Concurrent benchmarks caused timeouts. |
 | Transcription | Six normalized exact matches on six synthetic reference phrases in a terminal check. | The recognizer worked for those phrases and voice. Accuracy on a person’s microphone remains unmeasured. |
 
 Speech recognition asks **“What words were said?”** Speech emotion recognition asks **“Which emotion label best fits the sound?”** A correct transcript can accompany an incorrect emotion label. Neither score alone tells us whether the customer’s problem was resolved.

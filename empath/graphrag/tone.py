@@ -65,7 +65,7 @@ EXPLICIT = {
         r"perfect|that worked|works now|fixed it)\b", re.I),
 }
 PRIORITY = ("frustration", "anxiety", "sadness", "confusion", "positive")
-NO_STYLE_ACTIONS = {"ticket", "resolve", "relay", "check_in", "acknowledge"}
+NO_STYLE_ACTIONS = {"ticket", "resolve", "relay", "check_in", "acknowledge", "decline"}
 
 
 def explicit_category(text):

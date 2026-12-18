@@ -8,7 +8,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from empath.graphrag.tone import (DEFAULT_SPEECH_CALIBRATION, calibrate_speech, calibrate_text_only,
                                   derive_emotion_state, plan_tone)
 from empath.media import transcribe
-from empath.recognition import LABELS, Recognizers, audio
+from empath.recognition import LABELS, Recognizers, audio, UI_MODELS
 
 
 def score(values):
@@ -25,7 +25,7 @@ def example(name, transcript, text, voice, note, clip=None):
 def build():
     os.environ["EMPATH_SPEECH_CALIBRATION"] = str(DEFAULT_SPEECH_CALIBRATION)
     config = json.loads(DEFAULT_SPEECH_CALIBRATION.read_text())
-    rec = Recognizers()
+    rec = Recognizers(str(UI_MODELS/"text.safetensors"))
     examples = []
     for path in (Path("data/audio/demo_duplicate_charge.wav"), Path("scripts/demo_password.wav")):
         transcript = " ".join(s["text"] for s in transcribe(path))
@@ -62,7 +62,7 @@ def build():
         for file in ("speech_demo.py", "requirements-demo.txt", "empath/recognition.py",
                      "empath/media.py", "empath/graphrag/__init__.py", "empath/graphrag/tone.py",
                      "models/research/speech_calibration.json", "scripts/demo_password.wav",
-                     "data/audio/demo_duplicate_charge.wav"):
+                      "models/meld_ui/text.safetensors", "data/audio/demo_duplicate_charge.wav"):
             bundle.write(file)
 
 
