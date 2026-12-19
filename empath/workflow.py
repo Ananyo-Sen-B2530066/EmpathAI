@@ -11,7 +11,7 @@ from transformers import AutoModelForSeq2SeqLM, AutoModelForSequenceClassificati
 
 from .causes import MODEL, rank
 from .graph import EmotionNet, conversation, peak, topics
-from .recognition import LABELS, Recognizers, TEXT, UI_MODELS, runtime_dir, snapshot
+from .recognition import LABELS, Recognizers, TEXT, UI_MODELS, runtime_dir, snapshot, uses_av, verify_bundle
 
 INTENTS = {"complaint": "The speaker complains about a problem.",
            "request": "The speaker asks for help or information.",
@@ -34,6 +34,8 @@ class Assistant:
         model_dir = runtime_dir() if model_dir is None else Path(model_dir)
         self.models = {}
         encoder = None
+        if uses_av(model_dir):
+            verify_bundle(model_dir, ("fusion.pt", "gnn.pt"))
         for name in ("fusion", "gnn"):
             path = model_dir/f"{name}.pt"
             if path.exists():
@@ -44,10 +46,10 @@ class Assistant:
                 model = EmotionNet(name == "gnn", hidden=ckpt.get("hidden", 32))
                 model.load_state_dict(ckpt["weights"])
                 self.models[name] = model.eval()
-        if model_dir.resolve() == UI_MODELS.resolve():
+        if model_dir.resolve() == UI_MODELS.resolve() or uses_av(model_dir):
             if len(self.models) != 2 or encoder != (UI_MODELS/"text.safetensors").as_posix():
                 raise ValueError("Incomplete MELD UI bundle. Restore it or set EMPATH_MODELS=models/research.")
-        self.recognizers = Recognizers(encoder or TEXT)
+        self.recognizers = Recognizers(encoder or TEXT, model_dir=model_dir)
         flow = StateGraph(State)
         for step in (self.recognize, self.context, self.evidence, self.recommend):
             flow.add_node(step.__name__, step)

@@ -161,7 +161,7 @@ We also retrained the small fusion and graph models on 168 turns with inverse-fr
 | Fusion | .090 | .272 | .284 | .343 |
 | Graph | .133 | .247 | .297 | .358 |
 
-The retraining settings alone improved the downstream models. Words alone still led in both rounds. The service desk uses round 1 text, fusion and graph weights in `models/meld_ui`. Both original and updated configurations passed the eight scripted scenarios with matching recorded results. See `docs/meld-refresh.md` for the protocol and metrics.
+The retraining settings alone improved the downstream models. Words alone still led in both rounds. The round 1 experiment is preserved in `models/meld_ui`. Both original and updated configurations passed the eight scripted scenarios with matching recorded results. See `docs/meld-refresh.md` for the protocol and metrics. The subsequent `models/meld_av` release reuses the round 1 text layers and replaces the media heads, calibration, fusion and graph weights. Its separate pilot results are in `docs/meld-av.md`.
 
 ## Customer-care evaluation
 

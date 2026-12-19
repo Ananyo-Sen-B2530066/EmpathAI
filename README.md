@@ -21,7 +21,7 @@ The small demo ZIP contains the speech lab. The service desk needs the full proj
 
 ## Speech demo
 
-On 2,610 MELD test utterances, temperature scaling reduced expected calibration error from 0.563 to 0.097. Accuracy stayed at 42.6%. The combined speech and text agreement rule flagged just one of 34 negative examples in the small cached test subset. [Evaluation details and reproduction](docs/graph-rag.md#reproduce-the-speech-calibration-and-demo).
+See the [current audio/video pilot](docs/meld-av.md) for the tuned models. The [earlier speech baseline](docs/graph-rag.md#reproduce-the-speech-calibration-and-demo) measured 42.6% accuracy on 2,610 MELD utterances and a calibration error change from 0.563 to 0.097. The original slides and recorded presentation describe that earlier experiment.
 
 Open [EmpathAI.html](demo/EmpathAI.html) in a browser for a self-contained walkthrough with two synthetic audio samples and six simulated policy examples. Download the file first if your viewer shows source code. Share [EmpathAI.zip](demo/EmpathAI.zip) for the offline walkthrough plus the microphone and file upload lab. [Setup and presenter instructions](docs/speech-demo.md).
 
@@ -29,7 +29,7 @@ From this project's configured environment: `venv/bin/python -m streamlit run sp
 
 ## Run the full service desk
 
-**Active model:** `meld_ui` uses the round 1 DistilRoBERTa checkpoint plus its matched fusion and graph models. Confirm `meld_ui` in the sidebar and speech lab. If you previously copied `.env.example`, update `EMPATH_MODELS=models/meld_ui` and restart both apps. Set `EMPATH_MODELS=models/research` to reproduce the original configuration. The speech and camera models are unchanged.
+**Active model:** `meld_av` combines the round 1 DistilRoBERTa checkpoint, tuned ViT and SpeechBrain emotion heads, and retrained fusion and graph models. Confirm `meld_av` in the sidebar and speech lab. If you set environment variables previously, set `EMPATH_MODELS=models/meld_av`, unset `EMPATH_SPEECH_CALIBRATION` and restart both apps. Choose `models/meld_ui` for round 1 with original media models or `models/research` for the original configuration.
 
 Round 1 scored **61.23% text emotion accuracy** on 2,610 MELD test turns. This measures classification of benchmark transcripts. The service desk uses approved documents for advice, and emotion cues affect tone and the timing of offers. See [selection, packaging and limitations](docs/meld-refresh.md).
 
@@ -92,10 +92,10 @@ Optional: `cp .env.example .env`, edit it, then `set -a; source .env; set +a` **
 | `EMPATH_MODE=local` | Default. Local FLAN-T5 generates a bounded, source-grounded reply; no external chat API. |
 | `EMPATH_MODE=demo` | Text-first, credential-free extractive replies, memory, tickets and takeover. Skips model insights in customer chat. Recording transcription still needs Whisper. |
 | `EMPATH_MODE=api` | Uses the OpenAI-compatible chat-completions URL, model and key in `.env.example`. Sends recent conversation context and retrieved guidance to that provider. Missing credentials, an unavailable endpoint or an unsupported response falls back to the cited local passage. |
-| `EMPATH_KB` / `EMPATH_MODELS` | Customer-care article directory / checkpoint directory. Defaults: `knowledge` / `models/meld_ui`. The earlier sweep is available in the research workspace under `models/care_sweep`. |
+| `EMPATH_KB` / `EMPATH_MODELS` | Customer-care article directory / checkpoint directory. Defaults: `knowledge` / `models/meld_av`. |
 | `EMPATH_EMOTION=auto` | Default. Text and available multimodal emotion cues shape reply tone and pacing without changing service facts. `demo` mode uses explicit wording and unresolved-step pacing only; set `on` to load the text emotion model there too, or `off` to disable response-side styling. |
 | `EMPATH_SPEECH_CUE_WAIT=0.4` | Maximum seconds a live reply waits for current-utterance speech emotion before falling back to the text cue. Clamped to 250–500 ms; `0` disables the wait while keeping background analysis for review. |
-| `EMPATH_SPEECH_CALIBRATION` | Defaults to `models/research/speech_calibration.json`. Set a custom path or `off` to bypass scaling. Missing or invalid files fall back to temperature 1. Speech can reinforce negative text or neutralize it on confident joy; speech alone never adds an opening or triggers an offer. Explicit wording takes priority. |
+| `EMPATH_SPEECH_CALIBRATION` | Leave unset for the selected bundle's calibration. A custom path overrides it; `off` bypasses scaling. Speech can reinforce negative text or neutralize it on confident joy; speech alone never adds an opening or triggers an offer. Explicit wording takes priority. |
 | `EMPATH_DB` | SQLite case store, default `outputs/care.sqlite`. |
 | `EMPATH_AGENT_PASSWORD` | With no password, the demo inbox only shows cases belonging to the current Streamlit session. Set a password to enable a signed-in representative in a second browser session to review all cases. |
 
@@ -118,7 +118,8 @@ Browser refresh/reconnection may start a new customer session. **Refresh convers
 |---|---|
 | Pretrained ViT (`trpakov/vit-face-expression`), SpeechBrain Wav2Vec2-IEMOCAP, DistilRoBERTa (`j-hartmann/emotion-english-distilroberta-base`) | `empath/recognition.py` lazily loads the requested modalities. Missing streams have explicit presence indicators. |
 | `cross-encoder/nli-deberta-v3-xsmall`, Whisper `tiny.en`, `google/flan-t5-small` | Pretrained intent, English transcription and language generation. No fine-tuning of these three in this project. |
-| `models/meld_ui/` | Default round 1 text layers, paired fusion and graph models, and matched pilot results. First use downloads the pinned public base. |
+| `models/meld_av/` | Default face and speech heads, calibration, fusion and graph models, and evaluation results. Requires the shared text layers below. |
+| `models/meld_ui/` | Shared round 1 text layers and previous fusion and graph checkpoints. First use downloads the pinned public base. |
 | `models/research/{fusion,gnn}.pt` | Original learned MLP and graph model available for rollback. |
 | `models/care_sweep/{fusion,gnn}.pt` | New validation-selected weights; the loader reads their saved hidden size. Original checkpoints remain intact. |
 | `models/cause_ranker.json` | Logistic pair ranker trained here on ECF 2.0, used to find candidate supporting turns. |

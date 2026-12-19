@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 import re
 
-from ..recognition import LABELS
+from ..recognition import LABELS, runtime_dir, uses_av
 
 NEGATIVE_LABELS = ("anger", "disgust", "fear", "sadness")
 NEGATIVE_CATEGORIES = {"frustration", "anxiety", "sadness"}
@@ -94,7 +94,8 @@ def _speech_calibration_path(path=None):
         if override.lower() in ("off", "0", "false", "no"):
             return None
         return Path(override)
-    return DEFAULT_SPEECH_CALIBRATION
+    directory = runtime_dir()
+    return directory/"speech_calibration.json" if uses_av(directory) else DEFAULT_SPEECH_CALIBRATION
 
 
 def load_speech_calibration(path=None):

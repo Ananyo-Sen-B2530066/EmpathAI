@@ -74,7 +74,9 @@ This means speech emotion is usable only as a weak, supplementary cue: the exist
 
 ### Reproduce the speech calibration and demo
 
-Temperature 18.430 reduced ten-bin expected calibration error from .563 to .097 on 2,610 MELD test turns, including predictions scored exactly 1.0 in the final bin. Negative log likelihood on 2,211 supported-label turns fell from 10.166 to 1.205. Accuracy (.426), macro F1 (.210) and top-two accuracy (.641) were unchanged. The live-call test passed separately with 1.65, .95, .95 and .87 seconds from final transcript to first audio, including reconnect and billing handoff checks.
+The following calibration results and reproduction commands describe the original SpeechBrain classifier. The [current pilot](meld-av.md) uses `models/meld_av/speech_calibration.json` by default.
+
+For the original model, temperature 18.430 reduced ten-bin expected calibration error from .563 to .097 on 2,610 MELD test turns, including predictions scored exactly 1.0 in the final bin. Negative log likelihood on 2,211 supported-label turns fell from 10.166 to 1.205. Accuracy (.426), macro F1 (.210) and top-two accuracy (.641) were unchanged. The live-call test passed separately with 1.65, .95, .95 and .87 seconds from final transcript to first audio, including reconnect and billing handoff checks.
 
 From the full project with the local MELD data, existing model caches and Python 3.11 virtual environment, run these separately to limit memory use:
 

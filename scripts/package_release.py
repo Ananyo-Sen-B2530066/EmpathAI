@@ -8,7 +8,9 @@ requirements.txt requirements-demo.txt requirements-publish.txt
 empathai_cli/requirements.txt empath/voice_client.js
 docs/architecture.png docs/speech-demo.md docs/publishing.md docs/graph-rag.md docs/demo-preparation.md
 docs/graph-evaluation.json docs/terminal-tests.md docs/meld-refresh.md docs/meld-refresh.json docs/meld-balanced.json
-scripts/evaluate_refresh.py
+scripts/evaluate_refresh.py scripts/cache_av.py scripts/tune_av.py scripts/verify_av.py docs/meld-av.md docs/meld-av-control.json INSTRUCTIONS.md
+models/meld_av/face.safetensors models/meld_av/speech.safetensors models/meld_av/heads.json
+models/meld_av/gnn.pt models/meld_av/fusion.pt models/meld_av/metrics.json models/meld_av/speech_calibration.json
 scripts/export_ui.py models/meld_ui/text.safetensors models/meld_ui/gnn.pt
 models/meld_ui/fusion.pt models/meld_ui/metrics.json
 demo/EmpathAI.html demo/EmpathAI.zip demo/EmpathAI.mp4 demo/EmpathAI.srt

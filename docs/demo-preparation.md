@@ -72,7 +72,7 @@ If the slot is shorter, drop slides 5–7 and keep 2, 3, 8 and 12.
 
 **B. Speech lab — `http://127.0.0.1:8502`**
 
-1. Choose the sample **Demo Duplicate Charge**, press **Analyze recording**. Read the three scores aloud: raw anger near 100%, calibrated 52.4%, adjusted text neutral 59.0%. Point out that no extra opening is added.
+1. Choose the sample **Demo Duplicate Charge**, press **Analyze recording**. Read the raw speech, calibrated speech and adjusted text scores aloud. The slide deck and video show the earlier `meld_ui` experiment. The current `meld_av` lab uses [updated weights and calibration](meld-av.md).
 2. Choose **Demo Password**, analyze. Whisper heard “side into” instead of “sign in” but captured “I am frustrated”; the explicit wording drives the acknowledgment even though the voice is neutral. This is the honesty moment of the demo — show the transcript error.
 3. Optional: open **Microphone**, say “I can't sign in” twice with different tone, and compare transcripts before scores. Use headphones so the assistant voice is not picked up. If the browser denies the microphone, skip — do not debug in front of the room.
 

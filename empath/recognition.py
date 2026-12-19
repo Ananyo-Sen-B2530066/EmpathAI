@@ -1,5 +1,7 @@
 """Utterance-level probability features in MELD label order."""
 from functools import cached_property
+from hashlib import sha256
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -19,19 +21,34 @@ ALIASES = {"angry": "anger", "happy": "joy", "sad": "sadness", "ang": "anger",
 TEXT = "j-hartmann/emotion-english-distilroberta-base"
 TEXT_REVISION = "0e1cd914e3d46199ed785853e12b57304e04178b"
 UI_MODELS = Path("models/meld_ui")
+AV_MODELS = Path("models/meld_av")
 TUNED_LAYERS = ("roberta.encoder.layer.5.", "classifier.")
 FACE = "trpakov/vit-face-expression"
+FACE_REVISION = "ef0bc6fc34241b6587e7e009e7711357be28c024"
 SPEECH = "speechbrain/emotion-recognition-wav2vec2-IEMOCAP"
+SPEECH_REVISION = "117a9c3dff08be81a3628eecf6a66b547ec1659b"
 
 
 def runtime_dir():
-    return Path(os.getenv("EMPATH_MODELS") or UI_MODELS)
+    return Path(os.getenv("EMPATH_MODELS") or AV_MODELS)
+
+
+def uses_av(directory):
+    directory = Path(directory)
+    return directory.resolve() == AV_MODELS.resolve() or (directory/"heads.json").is_file()
+
+
+def verify_bundle(directory, filenames):
+    manifest = json.loads((directory/"heads.json").read_text())
+    for name in filenames:
+        if sha256((directory/name).read_bytes()).hexdigest() != manifest["sha256"][name]:
+            raise ValueError(f"Checkpoint does not match {directory}/heads.json: {name}")
 
 
 def runtime_text():
     directory = runtime_dir()
-    if directory.resolve() == UI_MODELS.resolve():
-        return str(directory/"text.safetensors")
+    if directory.resolve() == UI_MODELS.resolve() or uses_av(directory):
+        return str(UI_MODELS/"text.safetensors")
     for name in ("fusion.pt", "gnn.pt"):
         if (directory/name).is_file():
             return torch.load(directory/name, map_location="cpu", weights_only=True)["text_model"]
@@ -66,9 +83,26 @@ def audio(path, start=0., end=None):
 
 
 class Recognizers:
-    def __init__(self, text_model=TEXT):
+    def __init__(self, text_model=TEXT, *, model_dir=None):
         self.device = "mps" if torch.backends.mps.is_available() else "cpu"
         self.text_model = text_model
+        self.av_dir = Path(model_dir) if model_dir and uses_av(model_dir) else None
+        if self.av_dir:
+            files = ("face.safetensors", "speech.safetensors", "speech_calibration.json")
+            for filename in (*files, "heads.json"):
+                if not (self.av_dir/filename).is_file():
+                    raise FileNotFoundError(f"Missing {self.av_dir/filename}; restore the bundle or use EMPATH_MODELS=models/meld_ui")
+            verify_bundle(self.av_dir, files)
+
+    def _load_head(self, mode, layer, labels, revision):
+        if not self.av_dir:
+            return
+        from safetensors.torch import load_file
+        info = json.loads((self.av_dir/"heads.json").read_text())
+        names = [ALIASES.get(labels[i], labels[i]) for i in range(layer.out_features)]
+        if info[mode]["names"] != names or info[mode+"_revision"] != revision:
+            raise ValueError(f"Incompatible {mode} checkpoint or label order")
+        layer.load_state_dict(load_file(str(self.av_dir/f"{mode}.safetensors")), strict=True)
 
     @cached_property
     def language(self):
@@ -90,18 +124,21 @@ class Recognizers:
 
     @cached_property
     def vision(self):
-        path = snapshot(FACE)
+        path = snapshot(FACE, revision=FACE_REVISION)
         cascade = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
-        return (AutoImageProcessor.from_pretrained(path),
-                AutoModelForImageClassification.from_pretrained(path).to(self.device).eval(), cascade)
+        model = AutoModelForImageClassification.from_pretrained(path)
+        self._load_head("face", model.classifier, model.config.id2label, FACE_REVISION)
+        return AutoImageProcessor.from_pretrained(path), model.to(self.device).eval(), cascade
 
     @cached_property
     def voice(self):
         from speechbrain.inference.interfaces import foreign_class
-        path = snapshot(SPEECH, revision="117a9c3dff08be81a3628eecf6a66b547ec1659b")
-        return foreign_class(source=path, pymodule_file="custom_interface.py",
+        path = snapshot(SPEECH, revision=SPEECH_REVISION)
+        model = foreign_class(source=path, pymodule_file="custom_interface.py",
                              classname="CustomEncoderWav2vec2Classifier", savedir="models/speechbrain",
                              overrides={"pretrained_path": path}, run_opts={"device": self.device}).eval()
+        self._load_head("speech", model.mods.output_mlp.w, model.hparams.label_encoder.ind2lab, SPEECH_REVISION)
+        return model
 
     @torch.inference_mode()
     def text(self, utterance):
@@ -142,11 +179,15 @@ class Recognizers:
 
     @torch.inference_mode()
     def face(self, path, start=0., end=None):
+        crops = self.video_crops(path, start, end)
+        return self.expression(crops) if crops else None
+
+    def video_crops(self, path, start=0., end=None):
         cap = cv2.VideoCapture(str(path))
         try:
             fps = cap.get(cv2.CAP_PROP_FPS)
             if fps <= 0:
-                return None
+                return []
             stop = min(end or float("inf"), cap.get(cv2.CAP_PROP_FRAME_COUNT)/fps)
             crops = []
             for t in np.arange(start, stop, 1.):
@@ -157,7 +198,7 @@ class Recognizers:
                 crop = self.face_crop(frame)
                 if crop is not None:
                     crops.append(crop)
-            return self.expression(crops) if crops else None
+            return crops
         finally:
             cap.release()
 

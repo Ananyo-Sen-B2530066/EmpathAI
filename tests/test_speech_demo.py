@@ -10,7 +10,7 @@ from playwright.sync_api import sync_playwright
 class SpeechDemoTest(unittest.TestCase):
     def test_bundle_and_walkthrough(self):
         page_path = Path("demo/EmpathAI.html")
-        config_path = Path("models/research/speech_calibration.json")
+        config_path = Path("models/meld_av/speech_calibration.json")
         with ZipFile("demo/EmpathAI.zip") as bundle:
             self.assertEqual(bundle.read("EmpathAI.html"), page_path.read_bytes())
             self.assertEqual(bundle.read(str(config_path.as_posix())), config_path.read_bytes())

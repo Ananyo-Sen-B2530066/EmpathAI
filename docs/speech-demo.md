@@ -1,6 +1,6 @@
 # EmpathAI · Speech demo
 
-The `meld_ui` text classifier uses the round 1 fine-tuned layers included in the ZIP. First use downloads the pinned public base model. The offline HTML includes saved results. SpeechBrain and the voice calibration are unchanged.
+The `meld_av` lab uses the round 1 text layers, a fine-tuned SpeechBrain classifier and its fitted temperature, all included in the ZIP. Leave `EMPATH_SPEECH_CALIBRATION` unset. First use downloads the public base models. The offline HTML includes saved pilot results.
 
 ## Open the walkthrough (no installation)
 

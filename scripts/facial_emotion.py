@@ -5,7 +5,7 @@ import pandas as pd
 import os
 
 from PIL import Image
-from transformers import AutoImageProcessor, AutoModelForImageClassification
+from empath.recognition import Recognizers, runtime_dir
 
 # -------------------------------
 # 1. Configuration
@@ -13,8 +13,6 @@ from transformers import AutoImageProcessor, AutoModelForImageClassification
 
 VIDEO_PATH = "data/videos/customer_call.mp4"
 OUTPUT_PATH = "outputs/facial/facial_predictions.csv"
-
-MODEL_NAME = "trpakov/vit-face-expression"
 
 os.makedirs("outputs/facial", exist_ok=True)
 
@@ -35,25 +33,13 @@ print("Using device:", DEVICE)
 
 print("Loading facial emotion model...")
 
-processor = AutoImageProcessor.from_pretrained(MODEL_NAME)
-
-model = AutoModelForImageClassification.from_pretrained(
-    MODEL_NAME
-)
-
-model.to(DEVICE)
-model.eval()
+processor, model, face_detector = Recognizers(model_dir=runtime_dir()).vision
 
 print("Facial model loaded successfully!")
 
 # -------------------------------
 # 4. Load face detector
 # -------------------------------
-
-face_detector = cv2.CascadeClassifier(
-    cv2.data.haarcascades +
-    "haarcascade_frontalface_default.xml"
-)
 
 if face_detector.empty():
     raise RuntimeError("Could not load face detector.")

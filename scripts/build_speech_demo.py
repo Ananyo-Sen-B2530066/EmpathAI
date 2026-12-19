@@ -5,10 +5,10 @@ import os
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
-from empath.graphrag.tone import (DEFAULT_SPEECH_CALIBRATION, calibrate_speech, calibrate_text_only,
+from empath.graphrag.tone import (calibrate_speech, calibrate_text_only,
                                   derive_emotion_state, plan_tone)
 from empath.media import transcribe
-from empath.recognition import LABELS, Recognizers, audio, UI_MODELS
+from empath.recognition import LABELS, Recognizers, audio, UI_MODELS, AV_MODELS
 
 
 def score(values):
@@ -23,9 +23,10 @@ def example(name, transcript, text, voice, note, clip=None):
 
 
 def build():
-    os.environ["EMPATH_SPEECH_CALIBRATION"] = str(DEFAULT_SPEECH_CALIBRATION)
-    config = json.loads(DEFAULT_SPEECH_CALIBRATION.read_text())
-    rec = Recognizers(str(UI_MODELS/"text.safetensors"))
+    calibration = AV_MODELS/"speech_calibration.json"
+    os.environ["EMPATH_SPEECH_CALIBRATION"] = str(calibration)
+    config = json.loads(calibration.read_text())
+    rec = Recognizers(str(UI_MODELS/"text.safetensors"), model_dir=AV_MODELS)
     examples = []
     for path in (Path("data/audio/demo_duplicate_charge.wav"), Path("scripts/demo_password.wav")):
         transcript = " ".join(s["text"] for s in transcribe(path))
@@ -49,7 +50,7 @@ def build():
         examples.append(example(name, transcript, text, voice, note))
     test = config["test"]
     data = dict(examples=examples, benchmark=(
-        f"MELD · {test['raw']['count']:,} acted utterances. Scaling reduced expected calibration error "
+        f"MELD pilot · {test['raw']['count']:,} acted utterances. Scaling changed expected calibration error "
         f"from {test['raw']['ece']:.3f} to {test['calibrated']['ece']:.3f}. "
         f"Accuracy stayed at {test['raw']['accuracy']:.1%}. Scores are estimates, not proof of emotion."))
     out = Path("demo/EmpathAI.html")
@@ -62,6 +63,8 @@ def build():
         for file in ("speech_demo.py", "requirements-demo.txt", "empath/recognition.py",
                      "empath/media.py", "empath/graphrag/__init__.py", "empath/graphrag/tone.py",
                      "models/research/speech_calibration.json", "scripts/demo_password.wav",
+                     "models/meld_av/heads.json", "models/meld_av/speech_calibration.json",
+                     "models/meld_av/face.safetensors", "models/meld_av/speech.safetensors",
                       "models/meld_ui/text.safetensors", "data/audio/demo_duplicate_charge.wav"):
             bundle.write(file)
 

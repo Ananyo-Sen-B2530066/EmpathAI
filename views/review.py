@@ -98,12 +98,12 @@ else:
 llm = st.checkbox("Use the local language model to select a support action", value=True)
 if st.button("Analyze", type="primary"):
     try:
-        with st.spinner("Analyzing conversation"), TemporaryDirectory() as directory:
+        with st.spinner("Analyzing conversation"), TemporaryDirectory() as tmp:
             path, video = None, False
             if source == "Audio or video" and upload:
                 suffix = Path(upload.name).suffix.lower()
                 video = suffix in (".mp4", ".mov")
-                path = str(Path(directory)/("input"+suffix))
+                path = str(Path(tmp)/("input"+suffix))
                 Path(path).write_bytes(upload.getvalue())
                 rows = transcribe(path)
             else:

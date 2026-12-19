@@ -250,7 +250,7 @@ Open in Chrome:
 - **Customer care:** http://127.0.0.1:8501
 - **Speech lab:** http://127.0.0.1:8502
 
-Confirm the service desk sidebar shows the active model as **`meld_ui`**.
+Confirm the service desk sidebar shows the active model as **`meld_av`**.
 
 Optional health check on macOS / Linux:
 
@@ -302,9 +302,9 @@ Expected: billing intake → failed-payment check → order status → payment d
 
 1. Choose **Demo Duplicate Charge**, press **Analyze recording**.
 2. Read the three scores:
-   - Raw anger near 100%
-   - Calibrated 52.4%
-   - Adjusted text neutral 59.0%
+   - Raw speech: anger, 100.0% rounded
+   - Calibrated speech: anger, 62.6%
+   - Adjusted text: neutral, 59.0%
 
    Point out that no extra emotional opening is added.
 
@@ -470,4 +470,4 @@ Quick checks when a terminal fails:
 - **Browser:** live microphone/camera calls require Chrome on localhost. Text chat and recording upload remain available in other setups.
 - **First run:** model downloads need network access and several GB of disk space.
 - **Data:** use fictional/synthetic examples. The case database is a local, unencrypted SQLite file; the human handoff is simulated and the assistant cannot change accounts, payments, or orders.
-- **Active model:** the demo defaults to `models/meld_ui`. To reproduce the original configuration, set `EMPATH_MODELS=models/research` before launching.
+- **Active model:** the demo defaults to `models/meld_av`. Leave `EMPATH_SPEECH_CALIBRATION` unset. To reproduce the previous text refresh, set `EMPATH_MODELS=models/meld_ui`; for the original configuration, use `EMPATH_MODELS=models/research`. Restart after changing settings.

@@ -50,6 +50,7 @@ dist/
 !/models/care_sweep/
 !/models/train.ipynb
 !/models/meld_ui/
+!/models/meld_av/
 /models/meld_ui/*
 !/models/meld_ui/text.safetensors
 !/models/meld_ui/fusion.pt

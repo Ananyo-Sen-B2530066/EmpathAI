@@ -6,9 +6,11 @@ A customer says, “I already tried that. I’m frustrated. Can I talk to someon
 
 EmpathAI brings those tasks together in a working English-language service desk. It accepts text, live speech and recordings, finds guidance in approved documents, shows its sources and lets a human take over the same case.
 
-**The main finding:** the system can usefully adapt its response even when its emotion predictions are unreliable. It can act on what the customer explicitly says, track unresolved steps and make its advice traceable. Voice predictions need a much smaller role. In the full speech test, a simple guess of “neutral” would have beaten the model on accuracy.
+**The main finding:** words remained the strongest emotion signal in the current MELD pilot. On 135 comparable turns, combining words, voice and face improved from 44.4% to 53.3% accuracy after retraining. Text alone scored 55.6%. Adding conversation context through a graph model performed worse. The service desk therefore prioritizes what customers say and uses case history to track unresolved steps. Voice has a limited role in delivery.
 
 [Watch the narrated walkthrough](demo/EmpathAI.mp4) · [Open the offline demo](demo/EmpathAI.html) · [Run the project](README.md) · [View the slides](demo/EmpathAI-slides.pdf) · [Read the technical report](REPORT.md)
+
+The [fine-tuning architecture](#fine-tuning-architecture) and [current results](#current-results-on-the-same-135-turns) describe `models/meld_av`. The offline demo uses this version. The slides and video show the earlier speech model.
 
 ## 1. What problem does it solve?
 
@@ -68,7 +70,7 @@ Nine papers in `docs/literature/` motivate the design. They do not supply model 
 | MIPS at SemEval-2024 Task 3 (Cheng et al., 2024) | A strong multimodal system reached 0.3435 weighted F1, third place. | Keeps a human reviewer in control of interpretation and handoff. |
 | Wang and Yang (2025) | Fine-tuned Wav2vec2.0 reached about 73–74% on IEMOCAP; speech-emotion data are small and complex. | Calibrates speech scores and treats them as a bounded, supplementary cue. |
 
-The face study in section 6 follows the same survey: if face is a core modality, do pretrained or from-scratch backbones serve it better? ResNet18 reached 79.16% test accuracy when pretrained and 76.36% validation from scratch, while both VGG16 runs failed to train.
+Section 6 also reports a separate nine-class image study comparing pretrained and randomly initialized networks. The service desk uses a Vision Transformer (ViT) for video.
 
 ### A. Understand the request
 
@@ -94,9 +96,55 @@ The default live call waits up to **400 milliseconds** for the current speech-em
 
 SQLite stores messages, references, outcomes and ticket state. Revision checks stop an outdated assistant update from overwriting a human takeover. The browser streams synthesized audio for spoken replies. The agent can review and respond through the same case.
 
+### Fine-tuning architecture
+
+Training happens in stages. Each recognizer first estimates an emotion distribution for one utterance. Two models then learn from those scores: a multilayer perceptron (MLP) examines the current turn, and a graph neural network (GNN) also reads earlier context. They run in parallel. A separate policy controls the customer-facing response.
+
+```mermaid
+flowchart TD
+    T["Transcript"] --> R["DistilRoBERTa: reuse round 1 weights"]
+    V["Video: largest face once per second"] --> F["Frozen ViT: 768 features per crop"]
+    A["Audio: mono, 16 kHz"] --> W["Frozen wav2vec2: 768 features per utterance"]
+    F --> FH["Tune 7-class head; average frame probabilities"]
+    W --> SH["Tune 4-class speech head"]
+    R --> X["Align raw scores and mark missing signals"]
+    FH --> X
+    SH --> X
+    X --> M["Fusion MLP: current turn"]
+    X --> G["GNN: turn and conversation links"]
+    M --> D["Seven-class predictions for review"]
+    G --> D
+    SH --> C["Temperature scaling for speech"]
+    C --> P["Tone and timing of an offer of human help"]
+    T --> P
+    R --> P
+```
+
+**What changed in each branch**
+
+| Branch | Training decision | How the output is used |
+|---|---|---|
+| Text | Round 1 updated DistilRoBERTa’s final transformer block and classifier on 9,989 MELD turns. The media experiment reused those weights unchanged. | Seven probabilities per transcript. Explicit wording takes priority in the response policy. |
+| Video | Keep ViT fixed and train its final linear classifier, mapping 768 features to seven classes. Average frame probabilities before computing one loss per utterance. | Long clips do not receive extra weight just because they contain more frames. A missing face stays marked as missing. |
+| Speech | Keep SpeechBrain’s wav2vec2 encoder fixed and train its 768-to-4 classifier on neutral, anger, joy and sadness. | Fear, disgust and surprise receive zero probability when aligning scores to MELD. Whisper and Vosk handle transcription separately. |
+
+**How the models combine evidence.** Each turn contains three sets of seven raw probabilities, three availability flags and four indicators for node type (turn, speaker, topic or predicted emotion). That gives **28 inputs**. A missing modality contributes zeros and a cleared flag. Both selected models project these inputs to 16 hidden units with ReLU and 10% dropout, then predict seven classes. The GNN adds a graph convolution that averages incoming messages and adds the result to the turn representation. Directed links capture turn order and shared speakers, topics or predicted emotions. The graph never receives the correct emotion label as an input.
+
+**How training and evaluation were separated.** The media experiment used dialogue positions in the local MELD annotation order. The earlier text training covered the full training split, including the pilot dialogues.
+
+| Stage | Data | Selection or check |
+|---|---|---|
+| Fit the two media classifiers | Training dialogues 17–80: 623 turns, including 609 with faces and 508 with supported speech labels | Cache frozen features. Train with AdamW, batches of 32, inverse-square-root class weights and seed 42. Try 0.001, 0.005 and 0.02 for 20 epochs each. |
+| Select media checkpoints | Development dialogues 17–32: 194 face and 200 speech examples | Seven-class macro-F1 selected learning rate 0.001 for both, epoch 3 for face and epoch 1 for speech. |
+| Retrain fusion and GNN | First 16 training dialogues: 168 turns | Weight classes by inverse frequency. Compare 16, 32 and 64 hidden units at learning rates 0.005 and 0.01. |
+| Select downstream checkpoints and calibrate speech | First 16 development dialogues: 168 turns | Development macro-F1 selected the MLP at epoch 11 and GNN at epoch 12. Fit the speech temperature on the 128 turns with supported labels. |
+| Evaluate | First 16 test dialogues: 138 turns | Compare all models on the same 135 turns with all signals. Evaluate speech calibration on all 138 recordings. |
+
+The [reproduction guide](docs/meld-av.md) covers feature caching, training and verification. The active `models/meld_av` directory holds the heads, speech calibration, fusion and graph checkpoints. It shares `models/meld_ui/text.safetensors` with the previous release. Set `EMPATH_MODELS=models/meld_ui` for round 1 with the original media models, or `models/research` for the original baseline. Leave `EMPATH_SPEECH_CALIBRATION` unset and restart the apps when switching versions.
+
 ## 5. What role does emotion play?
 
-The project uses pretrained models for text (DistilRoBERTa), speech (SpeechBrain Wav2Vec2) and optional facial expressions (ViT). It also trained small models to combine the signals and examine conversation context. The operational response policy gives priority to explicit wording and text. More experimental predictions remain available for review.
+The live policy reads explicit wording, text predictions and the current calibrated speech cue. Speech needs at least **0.55 confidence** to reinforce negative text or signal a conflict. Face, fusion and graph predictions remain available for review. They cannot authorize actions, alter citations or trigger a transfer.
 
 | Situation | Response policy |
 |---|---|
@@ -110,9 +158,29 @@ Repeated negative turns with unresolved difficulty can bring forward an **offer*
 
 ## 6. What did the model comparison teach us?
 
-### The model with the most correct guesses missed every non-neutral example
+### Current results on the same 135 turns
 
-The initial experiment used the first 16 dialogues in each MELD split: 168 training turns, 168 development turns and 138 test turns. The table compares the **same 135 test turns** with all three signals available. MELD contains acted television dialogue. **Accuracy** counts correct guesses. **Macro F1** gives equal weight to all seven emotions, balancing missed cases against false alarms for each class. Higher is better for both.
+The comparison holds the round 1 text checkpoint and test turns fixed. **Accuracy** counts correct predictions. **Macro-F1** gives each of the seven emotions equal weight, so missing a rare class matters even when many neutral predictions are correct.
+
+| Model | Previous accuracy | Current accuracy | Previous macro-F1 | Current macro-F1 |
+|---|---:|---:|---:|---:|
+| Text | 55.6% | **55.6%** | 0.3791 | **0.3791** |
+| Speech | 34.8% | 34.8% | 0.1596 | 0.1626 |
+| Face | 23.0% | 34.8% | 0.1653 | 0.1413 |
+| Fusion MLP | 44.4% | 53.3% | 0.2845 | 0.3121 |
+| Conversational GNN | 45.2% | 43.7% | 0.2969 | 0.2045 |
+
+**What improved, and what failed?**
+
+- **Fusion gained 12 correct predictions**, from 60 to 72. Text alone got 75 right. With the new media heads and the previous downstream training settings, [the control run](docs/meld-av-control.json) reached only 0.2793 macro-F1. The gain to 0.3121 came after expanding the training search, so the media heads alone cannot explain it.
+- **Face accuracy rose while macro-F1 fell.** The tuned classifier correctly identified 40 of 63 neutral turns but missed all 15 examples of disgust, fear and sadness. The largest visible face may also belong to a listener.
+- **Development improvements did not consistently carry over.** Face and speech development macro-F1 rose from 0.170 to 0.191 and 0.230 to 0.237 respectively. The GNN rose from 0.297 to 0.319 on development data, then fell sharply on the matched test turns. It also missed every disgust, fear and sadness example. This result concerns emotion classification; the service desk still uses case history to avoid repeating advice.
+
+These are exploratory results from one seed on acted television dialogue. The upstream text model had prior MELD exposure, the test turns were examined in earlier experiments, and the downstream search was expanded after the first refit. The pilot cannot establish how the system performs on spontaneous customer calls.
+
+### Original baseline: the most accurate model missed every non-neutral example
+
+Before any fine-tuning, the original `models/research` experiment produced these results on the same 135 turns:
 
 | Input or model | Accuracy | Macro F1 |
 |---|---:|---:|
@@ -126,13 +194,15 @@ The combined model predicted neutral **134 times**, although only **63** example
 
 Adding conversation history helped identify anger in this pilot, but the resulting model predicted only anger and neutral. Additional training trials did not establish a general advantage for combining signals. The text checkpoint may also have seen MELD during its original training. These findings support a cautious starting point for this prototype. They do not establish a universal ranking of the models.
 
-### What happened after fine-tuning?
+### Why the current bundle uses round 1 text
 
-On 2,610 MELD test turns, text accuracy rose from 47.89% to 61.23% in round 1. Giving rare emotions more weight in round 2 reduced accuracy to 57.85% while improving test macro-F1 from 0.405 to 0.419. **The UI uses round 1** because it led on validation macro-F1. On the 135-turn subset, its text, fusion and graph macro-F1 scores were 0.379, 0.284 and 0.297. Round 2 scored 0.395, 0.343 and 0.358 respectively. See the [experiment and limitations](docs/meld-refresh.md).
+On 2,610 MELD test turns, text accuracy rose from 47.89% to 61.23% in round 1. Neutral examples accounted for 337 of the 348 additional correct predictions. Giving rare emotions more weight in round 2 reduced accuracy to 57.85% while improving test macro-F1 from 0.405 to 0.419. Round 1 led on **development macro-F1** (0.4066 versus 0.4003), the criterion used for checkpoint selection. The [earlier text experiments](docs/meld-refresh.md) used the original media classifiers.
 
 ### A confident voice prediction can still be wrong
 
-A separate benchmark ran the speech model on **2,610 test utterances across 280 dialogues**. Its four outputs are anger, joy, neutral and sadness. It cannot predict the other three MELD labels: fear, disgust and surprise. The smaller comparison above used a different sample, which explains why its speech accuracy differs.
+**Current speech pilot.** A fitted temperature of 8.622 reduced ten-bin expected calibration error from **0.615 to 0.212** across 138 recordings. Accuracy stayed at 35.5% because scaling preserved the highest-scoring label. The table above uses 135 turns because three recordings lacked a detected face. In the synthetic duplicate-charge demo, the anger score fell from 100.0% rounded to 62.6%. The text cue was neutral, so the reply added no apology.
+
+**Original speech benchmark.** The following results cover the earlier, unmodified speech classifier on **2,610 test utterances across 280 dialogues**. The different model and sample prevent a direct comparison with the current pilot.
 
 | Full speech test | Result | Practical interpretation |
 |---|---:|---|
@@ -158,9 +228,11 @@ A second notebook (`models/train.ipynb`) trains VGG16 and ResNet18 on a nine-cla
 | VGG16, pretrained | 21.98% |
 | VGG16, from scratch | 21.98% |
 
-Both VGG16 variants peaked at epoch one and stopped after six epochs. Identical validation accuracy cannot establish whether they always predicted one class. Pretrained ResNet18 led by 2.87 validation points in this run. Only the best model was scored on the test split. See the [saved figures](docs/face-models/README.md).
+Both VGG16 variants peaked at epoch one and stopped after six epochs. Identical validation accuracy cannot establish whether they always predicted one class. Pretrained ResNet18 led by 2.87 validation points in this run. Its saved count gives 1,808/2,284 = 79.16% test accuracy, while the notebook’s classification report shows 77%. The discrepancy remains unresolved. See the [saved figures](docs/face-models/README.md).
 
 ### Did the support workflow work?
+
+The current bundle passed 55 automated tests and all eight scripted scenarios. Live text, face and speech predictions matched cached scores on one clip from each of the 16 test dialogues. This checks that training and runtime processing agree. The timing and transcription figures below come from earlier synthetic runs.
 
 | Check | Observed result | What it establishes |
 |---|---|---|
@@ -189,7 +261,7 @@ These are proposed applications. The project has **not measured savings, custome
 ## 8. What can you see in the demo?
 
 1. **Check the facts.** In the [customer app](http://127.0.0.1:8501), run the password example and expand **Source**. Compare the first and second instructions.
-2. **Check the tone.** In the [speech lab](http://127.0.0.1:8502), analyze **Demo Duplicate Charge**. The synthetic sample produced a raw anger score near 100%, reduced to 52.4% after calibration. The text cue was neutral, so the lab suggested no extra opening.
+2. **Check the tone.** In the [speech lab](http://127.0.0.1:8502), analyze **Demo Duplicate Charge**. Compare the raw and calibrated voice scores. The [current pilot](docs/meld-av.md) uses tuned media heads; the full-set calibration experiment above used the original speech model.
 3. **Check the transcript.** Play **Demo Password**. In the recorded run, Whisper heard “side into” instead of “sign in” but captured “I am frustrated.” The wording drove the acknowledgment. This illustrates how a useful cue and a transcription error can coexist.
 4. **Check the handoff.** Request a human and open the inbox. Identify what the customer said, which steps were supplied and what still requires review.
 5. **Try a controlled comparison.** Say “I can’t sign in” twice with different delivery. Compare the transcripts before comparing voice scores. If the words changed, the experiment changed two inputs.
@@ -217,13 +289,15 @@ The browser call discards live audio and camera frames after processing. Transcr
 | How do I run or present it? | [README](README.md), [presentation with notes](demo/EmpathAI.pptx), [terminal guide](docs/terminal-tests.md) |
 | How are decisions made? | [Customer workflow](empath/care.py), [tone policy](empath/graphrag/tone.py), [handoff memory](empath/graphrag/memory.py) |
 | How are voice and other signals processed? | [Live calls](empath/live_voice.py), [recognizers](empath/recognition.py), [multimodal analysis](empath/workflow.py) |
-| What supports the model claims? | [Matched comparison](models/research/metrics.json), [speech benchmark](reports/emotion_eval.json), [calibration and reliability bins](models/research/speech_calibration.json) |
+| How can I reproduce fine-tuning? | [Training guide](docs/meld-av.md), [feature cache](scripts/cache_av.py), [media training](scripts/tune_av.py), [fusion and GNN training](empath/train.py), [runtime verification](scripts/verify_av.py) |
+| What supports the current results? | [Head selection](models/meld_av/heads.json), [matched scores and confusion matrices](models/meld_av/metrics.json), [speech calibration](models/meld_av/speech_calibration.json) |
+| Where are the earlier results? | [Original baseline](models/research/metrics.json), [round 1 comparison](models/meld_ui/metrics.json), [original speech benchmark](reports/emotion_eval.json), [original calibration](models/research/speech_calibration.json) |
 | What supports the service claims? | [Retrieval results](docs/graph-evaluation.json), [scenario checks](tests/run_scenarios.py), [live-call test](tests/test_live_voice.py), [technical report](REPORT.md) |
 
 ## Conclusion
 
 EmpathAI demonstrates that a service desk can remember a failed step, find the next supported instruction, acknowledge what the customer says and give a representative enough context to continue. Those behaviors are visible in the demo and testable against the conversation and its sources.
 
-The model comparison also exposes a failure that a single accuracy figure would hide: the highest-scoring combined model missed every non-neutral example in the matched pilot. Calibration made voice scores less overconfident, while the underlying classification errors remained. That result explains the product decision to give the customer’s words priority and keep voice analysis optional.
+The updated fusion model came within three correct predictions of text alone on 135 turns. The graph model lost ground, and higher face accuracy hid missed emotion classes. Calibration reduced speech overconfidence while leaving classification errors in place. These findings support keeping the customer’s words central and using the other signals cautiously.
 
 **The most useful next question for an industry pilot is whether customers get the right help with less repetition and fewer missed handoffs.** An emotion feature earns a place only if it improves that outcome while preserving customer choice, privacy and access to a person.

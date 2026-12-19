@@ -6,7 +6,7 @@ import soundfile as sf
 import librosa
 import torch
 
-from speechbrain.inference.interfaces import foreign_class
+from empath.recognition import Recognizers, runtime_dir
 
 # -------------------------------
 # 1. Configuration
@@ -15,10 +15,6 @@ from speechbrain.inference.interfaces import foreign_class
 AUDIO_PATH = "data/audio/customer_call.wav"
 
 OUTPUT_PATH = "outputs/speech/speech_predictions.csv"
-
-MODEL_SOURCE = (
-    "speechbrain/emotion-recognition-wav2vec2-IEMOCAP"
-)
 
 os.makedirs("outputs/speech", exist_ok=True)
 
@@ -39,12 +35,7 @@ print("Using device:", DEVICE)
 
 print("Loading SpeechBrain model...")
 
-classifier = foreign_class(
-    source=MODEL_SOURCE,
-    pymodule_file="custom_interface.py",
-    classname="CustomEncoderWav2vec2Classifier",
-    run_opts={"device": DEVICE}
-)
+classifier = Recognizers(model_dir=runtime_dir()).voice
 
 print("Speech emotion model loaded!")
 
@@ -100,20 +91,12 @@ for start in range(0, len(audio), chunk_samples):
 
     end_time = end / sample_rate
 
-    temp_path = "data/audio/temp_chunk.wav"
-
-    sf.write(
-        temp_path,
-        chunk,
-        sample_rate
-    )
-
     # -------------------------------
     # 6. Predict emotion
     # -------------------------------
 
     out_prob, score, index, text_lab = (
-        classifier.classify_file(temp_path)
+        classifier.classify_batch(torch.from_numpy(chunk)[None])
     )
 
     # Extract predicted label
@@ -146,9 +129,6 @@ for start in range(0, len(audio), chunk_samples):
 # -------------------------------
 # 7. Save results
 # -------------------------------
-
-if os.path.exists("data/audio/temp_chunk.wav"):
-    os.remove("data/audio/temp_chunk.wav")
 
 df = pd.DataFrame(results)
 

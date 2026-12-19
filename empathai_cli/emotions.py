@@ -8,8 +8,8 @@ from .report import elapsed, yes
 
 @lru_cache(maxsize=1)
 def recognizers():
-    from empath.recognition import Recognizers, runtime_text
-    return Recognizers(runtime_text())
+    from empath.recognition import Recognizers, runtime_dir, runtime_text
+    return Recognizers(runtime_text(), model_dir=runtime_dir())
 
 
 @contextmanager
